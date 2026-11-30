@@ -208,13 +208,23 @@ def test_example_exec_runs_and_second_run_skips(tmp_path: Path):
     assert "Running " in first.stderr
     log_path = Path(payload["reports"][0]["log"])
     assert log_path.is_file()
-    assert log_path.parent == tmp_path / "out" / "logs"
+    assert payload["schema"] == "kgpipe.execution/v1"
+    assert payload["fingerprint"]
+    assert payload["attempt_id"] != payload["fingerprint"]
+    assert payload["run_id"] != payload["fingerprint"]
+    report_path = Path(payload["report"])
+    assert report_path.is_file()
+    assert Path(payload["summary"]).is_file()
+    assert log_path.parent == report_path.parent / "logs"
+    assert not (tmp_path / "out" / "logs").exists()
 
     second = _invoke(args)
     assert second.exit_code == 0, second.stderr
     skipped = _json(second)
     assert skipped["status"] == "skipped"
     assert skipped["reason"] == "cached"
+    assert skipped["fingerprint"] == payload["fingerprint"]
+    assert skipped["attempt_id"] != payload["attempt_id"]
     assert all(report["status"] == "skipped" for report in skipped["reports"])
     assert all(report["reason"] == "cached" for report in skipped["reports"])
     assert all(report["log"] is None for report in skipped["reports"])
@@ -438,4 +448,4 @@ def test_failing_task_exits_1(tmp_path: Path):
     log_text = Path(failed["log"]).read_text()
     assert "nope" in log_text
     assert "Traceback" in log_text
-    assert Path(failed["log"]).parent == tmp_path / "work" / "logs"
+    assert Path(failed["log"]).parent == Path(payload["report"]).parent / "logs"

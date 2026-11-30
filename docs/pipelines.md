@@ -181,9 +181,11 @@ kgpipe exec experiments/examples/sample.yaml --dry-run \
 
 Relative paths in the catalog, and relative `--input`, `--seed`, `--result`, `--output` / `--data-dir`, and `--ontology` values, resolve against the catalog file. The same command works from any working directory, and a path written in the YAML means the same file as the same path passed on the command line. `Pipeline.from_yaml` uses that directory as `base_dir`. An absolute path is used as given.
 
-stdout is the requested result. In the default text format that is the status, fingerprint, ports, and one line per task report. `--format json` and `--format yaml` print only that document. stderr is progress: one line per task (`Running match  dummy_match`) and a status line (`exec: sample success`). `--quiet` hides progress and the success line. Errors stay on stderr. `--verbose` adds resolved paths, discovery notes, and tracebacks.
+stdout is the requested result. In the default text format that is the status, fingerprint, attempt id, report path, ports, and one line per task report. `--format json` and `--format yaml` print only that document. stderr is progress: one line per task (`Running match  dummy_match`) and a status line (`exec: sample success`). `--quiet` hides progress and the success line. Errors stay on stderr. `--verbose` adds resolved paths, discovery notes, and tracebacks.
 
-A task whose outputs are already on disk is not run again. Both streams mark that as `cached` (`Skipping match  dummy_match  cached`, and `skipped  sample  cached` on stdout). `--force` ignores the cache. Importing KGpipe does not configure the root logger or create a log file. Each task that runs writes `logs/<step-id>.log` under the pipeline data directory, including Docker stdout and stderr and the traceback on failure. The report's `log` field is that path. A cached task does not write a new log.
+The durable result is not stdout. Each attempt writes `report.json` (`kgpipe.execution/v1`), `summary.txt`, `plan.json`, and `artifacts.json` under `<data-dir>/runs/<attempt-id>/`. `fingerprint` is the resolved configuration. `run_id` and `attempt_id` identify this execution and are different values. The same candidate run twice has one fingerprint and two attempt ids. `artifacts.json` lists file URIs and sha256 checksums for the inputs, outputs, logs, and the report itself. `discover_artifacts` reads those files.
+
+A task whose outputs are already on disk is not run again. Both streams mark that as `cached` (`Skipping match  dummy_match  cached`, and `skipped  sample  cached` on stdout). `--force` ignores the cache. Importing KGpipe does not configure the root logger or create a log file. Each task that runs writes `logs/<step-id>.log` inside that attempt directory, including Docker stdout and stderr and the traceback on failure. The report's `log` field is that path. A cached task does not write a new log. A failed or interrupted attempt still leaves its directory. The report is `running` until the attempt finishes, so a hard stop leaves that directory in place.
 
 | Exit | Meaning |
 |---|---|
@@ -195,7 +197,7 @@ A task whose outputs are already on disk is not run again. Both streams mark tha
 
 ## Execution
 
-`run()` executes `plan.steps` in order. Each task receives the files `build()` chose. A task is skipped when its output files already exist, unless `stable_files_override=True`. A skipped report has `reason == "cached"`. A task that runs sets `log_path` to `logs/<step-id>.log` under the data directory.
+`run()` executes `plan.steps` in order. Each task receives the files `build()` chose. A task is skipped when its output files already exist, unless `stable_files_override=True`. A skipped report has `reason == "cached"`. A task that runs sets `log_path` to `logs/<step-id>.log` inside the attempt directory (`data_dir/runs/<attempt_id>/`, or `run_dir` when that argument is set). The returned `PipelineRun` includes the execution report. `load_report(outcome.report_path)` reads it back. Optimization and orchestration use the same schema with `kind` set to `optimization` or `orchestration`; `parent_run_id` links a pipeline attempt to that parent.
 
 ```python
 reports = pipe.run()

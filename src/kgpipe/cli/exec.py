@@ -3,9 +3,11 @@
 ``validate``, ``plan``, and ``exec`` call :class:`kgpipe.Pipeline`. stdout is
 the result. Progress from tasks and one-line status messages go to stderr.
 ``--format json`` and ``--format yaml`` never share stdout with that progress.
-Each task that runs records stdout and stderr, including external commands,
-in ``logs/<step-id>.log`` under the data directory. The report's ``log``
-field points at that file.
+Each attempt writes ``report.json`` and ``summary.txt`` under
+``<data-dir>/runs/<attempt-id>/``. Task logs for that attempt are
+``logs/<step-id>.log`` beside the report. The report's ``log`` field points
+at that file. ``fingerprint`` is the resolved configuration. ``attempt`` is
+this execution and is not the fingerprint.
 
 Exit codes:
 
@@ -163,6 +165,11 @@ def _run_payload(pipeline: Pipeline, outcome: PipelineRun) -> dict[str, Any]:
     )
     payload["duration"] = round(outcome.duration, 6)
     payload["result"] = _data(outcome.result)
+    payload["schema"] = "kgpipe.execution/v1"
+    payload["run_id"] = outcome.run_id
+    payload["attempt_id"] = outcome.attempt_id
+    payload["report"] = outcome.report_path
+    payload["summary"] = outcome.summary_path
     if outcome.status == "skipped":
         payload["reason"] = "cached"
     payload["reports"] = [
@@ -202,6 +209,10 @@ def _format_text(payload: dict[str, Any]) -> str:
     lines = [headline]
     if payload.get("fingerprint"):
         lines.append(f"fingerprint: {payload['fingerprint']}")
+    if payload.get("attempt_id"):
+        lines.append(f"attempt: {payload['attempt_id']}")
+    if payload.get("report"):
+        lines.append(f"report: {payload['report']}")
     if payload.get("duration") is not None:
         lines.append(f"duration: {payload['duration']:.3f}s")
     if payload.get("error"):
@@ -548,6 +559,10 @@ def exec_cmd(
     force: bool,
 ) -> None:
     """Execute a catalog entry and print the run result.
+
+    The attempt directory under the data directory holds ``report.json`` and
+    ``summary.txt``. ``fingerprint`` is the configuration. ``attempt`` is this
+    try.
 
     PIPELINE_FILE is a kgpipe.pipeline/v1 catalog. NAME is required when the
     file defines more than one pipeline. ``--dry-run`` stops after planning.

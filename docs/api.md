@@ -35,6 +35,8 @@ for report in outcome.reports:
 
 `outcome.status` is `success`, `skipped`, or `failed`. `skipped` means every task was skipped because its outputs were already on disk. Each of those reports has `reason == "cached"`. A task that runs sets `log_path` to its log file. `duration` is the wall time of that execution. `plan` on the result is the plan that ran.
 
+`outcome.fingerprint` is the resolved configuration. `outcome.run_id` identifies the execution and `outcome.attempt_id` identifies this try. Running the same pipeline again keeps the fingerprint and allocates a new attempt id. The machine-readable record is `outcome.execution`, also written to `outcome.report_path` (`report.json`, schema `kgpipe.execution/v1`). `outcome.summary_path` is the text summary. Task logs for that attempt are under `logs/` next to the report. Load a directory later with `load_report` or `discover_artifacts`; those read the files, not stdout. An interrupt writes `status: interrupted` into that directory and is re-raised. A report is also written with `status: running` before the first task, so a hard stop still leaves a directory.
+
 ## Typed configuration
 
 A task entry is a registry name, a step mapping, a `PipelineTaskConf`, or a live `KgTask`. A live task does not have to be registered. `parameters` are checked against each task's `config_spec`: type, allowed values, and range. Declared defaults are part of the resolved plan. A pipeline parameter that matches no task is an error.

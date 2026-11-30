@@ -264,6 +264,9 @@ def test_run_returns_structured_result(tmp_path: Path):
     assert dumped["status"] == "success"
     assert dumped["plan"]["fingerprint"] == outcome.plan.fingerprint
     assert dumped["reports"][0]["task_name"] == "api_copy"
+    assert outcome.attempt_id != outcome.fingerprint
+    assert outcome.report_path is not None
+    assert Path(outcome.report_path).is_file()
 
     again = pipeline.run()
     assert again.status == "skipped"

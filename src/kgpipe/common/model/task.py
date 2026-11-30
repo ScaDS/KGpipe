@@ -35,6 +35,19 @@ type TaskName = str
 type TaskInput = Dict[TaskName, Data]
 type TaskOutput = Dict[TaskName, Data]
 
+class TaskInterrupted(KeyboardInterrupt):
+    """A task stopped because of an interrupt.
+
+    ``report`` is the task that was in progress. ``reports`` is that task plus
+    every earlier task in the pipeline, so the caller can persist a partial run.
+    """
+
+    def __init__(self, report: "KgTaskReport", reports: Optional[List["KgTaskReport"]] = None):
+        super().__init__("interrupted")
+        self.report = report
+        self.reports = list(reports) if reports is not None else [report]
+
+
 class KgTaskReport(BaseModel):
     """Report of a task execution."""
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -49,6 +62,7 @@ class KgTaskReport(BaseModel):
     duration: float
     status: str
     error: Optional[str] = None
+    error_type: Optional[str] = None
     log_path: Optional[str] = None
     reason: Optional[str] = None
     config_profile: Optional[ConfigurationProfile] = None
@@ -150,6 +164,8 @@ class KgTask:
         start = time.time()
         report: KgTaskReport
         log_path = self._log_path(outputs, log_dir, log_name)
+        named_inputs: Optional[Dict[str, Data]] = None
+        named_outputs: Optional[Dict[str, Data]] = None
         try:
             named_inputs = self._match(inputs, self.input_spec)
             named_outputs = self._match(outputs, self.output_spec)
@@ -189,6 +205,23 @@ class KgTask:
             self._trace_task_run_to_pipekg(report)
             return report
 
+        except KeyboardInterrupt as exc:
+            recorded_inputs = list(named_inputs.values()) if named_inputs is not None else inputs
+            recorded_outputs = list(named_outputs.values()) if named_outputs is not None else outputs
+            write_failure(log_path, exc)
+            report = self._build_report(
+                start,
+                "interrupted",
+                recorded_inputs,
+                recorded_outputs,
+                error="interrupted",
+                error_type="KeyboardInterrupt",
+                config_profile=configProfile,
+                log_path=str(log_path) if log_path is not None and log_path.exists() else None,
+            )
+            self._trace_task_run_to_pipekg(report)
+            raise TaskInterrupted(report) from None
+
         except Exception as e:
             write_failure(log_path, e)
             error(f"Task {self.name} failed: {e}")
@@ -203,6 +236,7 @@ class KgTask:
                 inputs,
                 outputs,
                 error=message,
+                error_type=type(e).__name__,
                 config_profile=configProfile,
                 log_path=str(log_path),
             )
@@ -348,10 +382,13 @@ class KgTask:
         inputs: List[Data],
         outputs: List[Data],
         error: Optional[str] = None,
+        error_type: Optional[str] = None,
         config_profile: Optional[ConfigurationProfile] = None,
         log_path: Optional[str] = None,
         reason: Optional[str] = None,
     ) -> KgTaskReport:
+        if config_profile is not None and not isinstance(config_profile, ConfigurationProfile):
+            config_profile = None
         return KgTaskReport(
             task=self,
             task_name=self.name,
@@ -361,6 +398,7 @@ class KgTask:
             duration=time.time() - start_ts,
             status=status,
             error=error,
+            error_type=error_type,
             log_path=log_path,
             reason=reason,
             config_profile=config_profile,

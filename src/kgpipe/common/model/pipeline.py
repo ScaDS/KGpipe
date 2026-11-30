@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from pydantic_core import core_schema
 
 from .data import Data, DataFormat, DataSet, Format
-from .task import KgTask, KgTaskReport
+from .task import KgTask, KgTaskReport, TaskInterrupted
 from .configuration import ConfigurationProfile
 from kgpipe.generation.spec import (
     PipelinePortDecl,
@@ -552,15 +552,24 @@ class KgPipe:
         self,
         stable_files_override: bool = False,
         configCatalog: Optional[Mapping[str, ConfigurationProfile]] = None,
+        log_dir: Optional[Path] = None,
+        on_report: Optional[Callable[[KgTaskReport], None]] = None,
     ) -> List[KgTaskReport]:
-        """Execute each task defined in the plan and collect the reports."""
+        """Execute each task defined in the plan and collect the reports.
+
+        ``log_dir`` receives one log file per task that actually runs. When it
+        is omitted, logs go under ``data_dir/logs``. ``on_report`` is called
+        after each task, including a task that was interrupted. An interrupt
+        keeps the reports collected so far and is re-raised.
+        """
         if not self.plan:
             raise ValueError("Pipeline plan is empty. Call build() first.")
         
         self.previous_was_skipped = True
 
         reports: List[KgTaskReport] = []
-        log_dir = Path(self.data_dir) / "logs" if self.data_dir else None
+        if log_dir is None and self.data_dir:
+            log_dir = Path(self.data_dir) / "logs"
         for task_spec in self.plan.steps:
             # Find the corresponding task
             task = next((t for t in self.tasks if t.name == task_spec.task), None)
@@ -577,29 +586,28 @@ class KgPipe:
             if profiles:
                 configProfile = profiles.get(task_spec.id) or profiles.get(task_spec.task)
 
-            if self.previous_was_skipped:
+            rerun = stable_files_override or not self.previous_was_skipped
+            try:
                 report = task.run(
                     task_spec.input,
                     task_spec.output,
-                    stable_files_override=stable_files_override,
+                    stable_files_override=rerun,
                     configProfile=configProfile,
                     log_dir=log_dir,
                     log_name=task_spec.id or task.name,
                 )
-            else:
-                report = task.run(
-                    task_spec.input,
-                    task_spec.output,
-                    stable_files_override=True,
-                    configProfile=configProfile,
-                    log_dir=log_dir,
-                    log_name=task_spec.id or task.name,
-                )
+            except TaskInterrupted as interrupted:
+                reports.append(interrupted.report)
+                if on_report is not None:
+                    on_report(interrupted.report)
+                raise TaskInterrupted(interrupted.report, reports) from None
 
             if report.status != "skipped":
                 self.previous_was_skipped = False
 
             reports.append(report)
+            if on_report is not None:
+                on_report(report)
 
         # pipeline_run_entity = reports_to_pipeline_run_entity(reports, self.name)
         # PipeKG.add_pipeline_run(pipeline_run_entity)

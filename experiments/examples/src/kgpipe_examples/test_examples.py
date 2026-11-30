@@ -310,3 +310,38 @@ def test_public_api_matches_sample_yaml(tmp_path: Path):
     assert python_pipeline.plan().fingerprint == yaml_pipeline.plan().fingerprint
     assert python_pipeline.plan().steps[0].parameters["entity_matching_threshold"] == 0.8
     assert python_pipeline.plan().steps[2].parameters["entity_matching_threshold"] == 0.99
+
+
+def test_sample_run_report_is_discoverable(tmp_path: Path):
+    import kgpipe_examples.dummy_tasks  # noqa: F401
+    from kgpipe import discover_artifacts, discover_reports, load_report
+    from kgpipe_examples.api_example import sample_pipeline
+
+    source = tmp_path / "source.nt"
+    seed = tmp_path / "seed.nt"
+    source.write_text("<http://example.org/s> <http://example.org/p> <http://example.org/o> .\n")
+    seed.write_text("<http://example.org/a> <http://example.org/p> <http://example.org/b> .\n")
+    data_dir = tmp_path / "work"
+    pipeline = sample_pipeline(source, seed, tmp_path / "result.nt", data_dir)
+    first = pipeline.run()
+    second = pipeline.run()
+
+    report = load_report(first.report_path)
+    assert report.schema_version == "kgpipe.execution/v1"
+    assert report.status == "success"
+    assert report.fingerprint == second.plan.fingerprint == first.fingerprint
+    assert first.attempt_id != second.attempt_id
+    assert first.attempt_id != report.fingerprint
+    assert report.original["parameters"]["entity_matching_threshold"] == 0.99
+    assert report.effective["parameters"]["match"]["entity_matching_threshold"] == 0.8
+    assert report.effective["parameters"]["dummy_fuse"]["entity_matching_threshold"] == 0.99
+    assert "success  sample" in (data_dir).joinpath("runs", first.attempt_id, "summary.txt").read_text()
+
+    artifacts = discover_artifacts(data_dir)
+    result = next(item for item in artifacts if item.role == "result" and item.sha256)
+    assert result.uri.startswith("file:")
+    assert result.path == str((tmp_path / "result.nt").resolve())
+    assert {item.attempt_id for item in discover_reports(data_dir)} == {
+        first.attempt_id,
+        second.attempt_id,
+    }

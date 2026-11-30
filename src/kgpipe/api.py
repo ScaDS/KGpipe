@@ -12,6 +12,7 @@ fingerprint. ``KgPipe`` remains the execution object.
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Mapping, Optional, Sequence, Union
 
@@ -19,7 +20,14 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from kgpipe.common.model.data import Data, DataFormat
 from kgpipe.common.model.pipeline import KgPipe, KgPipePlan
-from kgpipe.common.model.task import KgTask, KgTaskReport
+from kgpipe.common.model.task import KgTask, KgTaskReport, TaskInterrupted
+from kgpipe.execution.report import (
+    ExecutionReport,
+    new_attempt_id,
+    new_run_id,
+    pipeline_execution_report,
+    write_report,
+)
 from kgpipe.common.registry import Registry
 from kgpipe.generation.loaders import (
     _as_path,
@@ -59,6 +67,11 @@ class PipelineRun(BaseModel):
     ``skipped`` when every task was skipped, and ``failed`` when a task failed
     or execution stopped. Task failures stay on ``reports``. ``duration`` is
     the wall time of the execution call. ``plan`` is the plan that was executed.
+
+    ``fingerprint`` is the resolved configuration. ``run_id`` identifies the
+    execution and ``attempt_id`` identifies this try. Neither is the
+    fingerprint. ``execution`` is the ``kgpipe.execution/v1`` report written to
+    ``report_path``.
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
@@ -70,6 +83,12 @@ class PipelineRun(BaseModel):
     result: Optional[Data] = None
     error: Optional[str] = None
     duration: float = 0.0
+    fingerprint: str = ""
+    run_id: str = ""
+    attempt_id: str = ""
+    report_path: Optional[str] = None
+    summary_path: Optional[str] = None
+    execution: Optional[ExecutionReport] = None
 
 
 class Pipeline:
@@ -272,27 +291,121 @@ class Pipeline:
         """Resolved execution plan. Same object as ``validate()``."""
         return self.validate()
 
-    def run(self, *, stable_files_override: bool = False) -> PipelineRun:
+    def run(
+        self,
+        *,
+        stable_files_override: bool = False,
+        run_dir: Optional[Union[str, Path]] = None,
+        run_id: Optional[str] = None,
+        attempt_id: Optional[str] = None,
+        parent_run_id: Optional[str] = None,
+    ) -> PipelineRun:
         """Plan the pipeline, execute it, and return a :class:`PipelineRun`.
 
         An invalid specification raises :class:`CatalogValidationError` before
         any task runs. A task that returns ``failed``, or an execution error
         such as a missing input file, is ``status='failed'`` on the result.
+
+        Each attempt writes ``report.json`` and ``summary.txt`` under
+        ``run_dir``, or ``data_dir/runs/<attempt_id>`` when ``run_dir`` is
+        omitted. Task logs for that attempt go in ``logs/`` beside the report.
+        The same configuration keeps one fingerprint and gets a new
+        ``attempt_id`` on every call. Pass ``run_id`` to group retries.
+        ``parent_run_id`` links this attempt to an optimization or
+        orchestration run. An interrupt writes ``status='interrupted'`` and is
+        re-raised. A report with ``status='running'`` is written first, so a
+        hard stop still leaves a directory to discover.
         """
         pipe = self._ensure()
+        resolved_run_id = run_id or new_run_id()
+        resolved_attempt_id = attempt_id or new_attempt_id()
+        directory = (
+            Path(run_dir)
+            if run_dir is not None
+            else Path(pipe.data_dir) / "runs" / resolved_attempt_id
+        )
+        started_at = datetime.now(timezone.utc)
         started = time.perf_counter()
+        reports: list[KgTaskReport] = []
+        status: Literal["success", "failed", "skipped", "interrupted", "running"] = "running"
+        error: Optional[str] = None
+        error_type: Optional[str] = None
+        written_report: Optional[ExecutionReport] = None
+        report_path: Optional[Path] = None
+        summary_path: Optional[Path] = None
+
+        def _persist() -> None:
+            nonlocal written_report, report_path, summary_path
+            execution = pipeline_execution_report(
+                name=self.name,
+                status=status,
+                plan=pipe.plan,
+                reports=reports,
+                original=self.conf.model_dump(mode="json"),
+                data_dir=str(pipe.data_dir),
+                run_id=resolved_run_id,
+                attempt_id=resolved_attempt_id,
+                started_at=started_at,
+                duration=time.perf_counter() - started,
+                error=error,
+                error_type=error_type,
+                parent_run_id=parent_run_id,
+                backend=self._backend,
+            )
+            written = write_report(execution, directory)
+            written_report = written.report
+            report_path = written.report_path
+            summary_path = written.summary_path
+
+        def _on_report(report: KgTaskReport) -> None:
+            reports.append(report)
+            _persist()
+
         try:
-            reports = list(pipe.run(stable_files_override=stable_files_override))
-            error = None
-        except Exception as exc:
-            reports = []
-            error = f"{type(exc).__name__}: {exc}"
-        duration = time.perf_counter() - started
-        status = _run_status(reports)
-        if error is None and status == "failed":
-            error = next((report.error for report in reports if report.status == "failed" and report.error), None)
-            if error is None and not reports:
-                error = "Pipeline produced no task reports."
+            _persist()
+            try:
+                reports = list(
+                    pipe.run(
+                        stable_files_override=stable_files_override,
+                        log_dir=directory / "logs",
+                        on_report=_on_report,
+                    )
+                )
+            except TaskInterrupted as exc:
+                reports = list(exc.reports)
+                status = "interrupted"
+                error = "interrupted"
+                error_type = "KeyboardInterrupt"
+                raise
+            except Exception as exc:
+                status = "failed"
+                error = f"{type(exc).__name__}: {exc}"
+                error_type = type(exc).__name__
+            else:
+                status = _run_status(reports)
+                if status == "failed":
+                    failed = next(
+                        (
+                            report
+                            for report in reports
+                            if report.status == "failed" and report.error
+                        ),
+                        None,
+                    )
+                    if failed is not None:
+                        error = failed.error
+                        error_type = failed.error_type
+                    elif error is None:
+                        error = "Pipeline produced no task reports."
+        finally:
+            if status == "running":
+                status = "interrupted"
+                error = error or "interrupted"
+                error_type = error_type or "KeyboardInterrupt"
+            _persist()
+
+        if status not in {"success", "failed", "skipped"}:
+            raise RuntimeError(f"Pipeline '{self.name}' ended as {status}.")
         return PipelineRun(
             name=self.name,
             status=status,
@@ -300,7 +413,13 @@ class Pipeline:
             reports=reports,
             result=pipe.plan.result,
             error=error,
-            duration=duration,
+            duration=time.perf_counter() - started,
+            fingerprint=pipe.plan.fingerprint,
+            run_id=resolved_run_id,
+            attempt_id=resolved_attempt_id,
+            report_path=None if report_path is None else str(report_path),
+            summary_path=None if summary_path is None else str(summary_path),
+            execution=written_report,
         )
 
     def to_kgpipe(self) -> KgPipe:
