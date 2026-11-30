@@ -18,7 +18,8 @@ from typing import Optional, Sequence
 
 from pydantic import ValidationError
 
-from kgpipe.api import Pipeline, PipelineRun
+from kgpipe.api import Pipeline
+from kgpipe.execution.attempt import PipelineRun
 from kgpipe.common.model.pipeline import KgPipePlan
 from kgpipe.common.model.task import TaskInterrupted
 from kgpipe.execution.base import (

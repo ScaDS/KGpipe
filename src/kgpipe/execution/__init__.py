@@ -13,6 +13,7 @@ __all__ = [
     "CancelToken",
     "Executor",
     "JobSpec",
+    "PipelineRun",
     "ResourceLimits",
     "WorkspaceCollisionError",
     "docker_client",
@@ -34,6 +35,10 @@ def __getattr__(name: str) -> Any:
         from .report import ResourceLimits
 
         return ResourceLimits
+    if name == "PipelineRun":
+        from .attempt import PipelineRun
+
+        return PipelineRun
     if name in {"BatchResult", "CancelToken", "Executor", "JobSpec", "WorkspaceCollisionError"}:
         from . import base as execution_base
 

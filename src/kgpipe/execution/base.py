@@ -14,7 +14,7 @@ from typing import Literal, Optional, Protocol, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kgpipe.api import PipelineRun
+from kgpipe.execution.attempt import PipelineRun
 from kgpipe.execution.report import ExecutionReport, ResourceLimits
 from kgpipe.generation.spec import PipelineConf
 

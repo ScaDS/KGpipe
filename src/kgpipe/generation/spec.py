@@ -379,22 +379,32 @@ def _format_pipeline_validation(name: str, exc: ValidationError) -> str:
     return f"pipeline '{name}': {_format_validation_errors(exc)}"
 
 
-def _format_validation_errors(exc: ValidationError) -> str:
+def _format_validation_errors(
+    exc: ValidationError,
+    *,
+    empty: str = "invalid catalog",
+    skip: Sequence[str] = ("pipelines",),
+    extra: str = "last",
+) -> str:
+    skipped = set(skip)
     parts: List[str] = []
     for err in exc.errors():
-        loc = [str(item) for item in err.get("loc", ()) if item != "pipelines"]
+        loc = [str(item) for item in err.get("loc", ()) if str(item) not in skipped]
         where = ".".join(loc)
         message = err.get("msg", "invalid value")
         err_type = err.get("type", "")
         if err_type == "extra_forbidden":
-            field = loc[-1] if loc else "unknown"
+            if extra == "full":
+                field = where or "unknown"
+            else:
+                field = loc[-1] if loc else "unknown"
             parts.append(f"unexpected field '{field}'")
             continue
         if where:
             parts.append(f"{where}: {message}")
         else:
             parts.append(message)
-    return "; ".join(parts) or "invalid catalog"
+    return "; ".join(parts) or empty
 
 
 def pipeline_task_name(task: Union[str, PipelineTaskConf]) -> str:
@@ -632,6 +642,152 @@ def pipeline_conf_from_plan(plan: Any, *, description: str) -> PipelineConf:
         for step in plan.steps
     ]
     return PipelineConf(description=description, connect="explicit", tasks=steps)
+
+
+def task_items(name: str, tasks: Any) -> list[Any]:
+    """One task or a sequence, rejecting an empty pipeline."""
+    from kgpipe.common.model.task import KgTask
+
+    if isinstance(tasks, (str, PipelineTaskConf, KgTask)):
+        items: list[Any] = [tasks]
+    elif isinstance(tasks, Mapping):
+        items = [tasks]
+    else:
+        items = list(tasks)
+    if not items:
+        raise CatalogValidationError(
+            f"Pipeline '{name}' has no tasks. Add at least one task name or step."
+        )
+    return items
+
+
+def pipeline_conf_from_python(
+    name: str,
+    tasks: Sequence[Any],
+    *,
+    description: str,
+    parameters: Mapping[str, Any],
+    connect: Literal["auto", "explicit"] = "auto",
+    inputs: Optional[Mapping[str, Any]] = None,
+    output: Optional[Mapping[str, Any]] = None,
+    backend: Optional[str] = None,
+    backend_options: Optional[Mapping[str, Any]] = None,
+    config: Optional[Mapping[str, Any]] = None,
+    defaults: Optional[Union[PipelineDefaults, Mapping[str, Any]]] = None,
+) -> PipelineConf:
+    """Build a ``PipelineConf`` from the ``Pipeline(...)`` constructor arguments."""
+    from kgpipe.common.model.task import KgTask
+
+    steps: list[Union[str, PipelineTaskConf]] = []
+    for item in tasks:
+        if isinstance(item, KgTask):
+            steps.append(item.name)
+        elif isinstance(item, str):
+            steps.append(item)
+        elif isinstance(item, PipelineTaskConf):
+            steps.append(item)
+        elif isinstance(item, Mapping):
+            try:
+                steps.append(PipelineTaskConf.model_validate(dict(item)))
+            except ValidationError as exc:
+                raise _conf_error(name, exc) from exc
+        else:
+            raise CatalogValidationError(
+                f"Pipeline '{name}': task must be a name, PipelineTaskConf, "
+                f"mapping, or KgTask, got {type(item).__name__}."
+            )
+    try:
+        return PipelineConf(
+            description=description or name,
+            parameters=dict(parameters),
+            connect=connect,
+            inputs={key: _port(key, value) for key, value in dict(inputs or {}).items()},
+            output={key: _port(key, value) for key, value in dict(output or {}).items()},
+            backend=backend,
+            backend_options=dict(backend_options or {}),
+            config=None if config is None else dict(config),
+            defaults=_python_defaults(defaults),
+            tasks=steps,
+        )
+    except CatalogValidationError as exc:
+        raise _with_pipeline_name(name, exc) from exc
+    except ValidationError as exc:
+        raise _conf_error(name, exc) from exc
+    except ValueError as exc:
+        raise CatalogValidationError(f"Pipeline '{name}': {exc}") from exc
+
+
+def pipeline_conf_from_kgpipe(pipe: Any) -> PipelineConf:
+    """Specification for a ``KgPipe``, including explicit steps when a plan exists."""
+    if pipe.step_specs:
+        tasks: list[Union[str, PipelineTaskConf]] = [
+            step.model_copy(deep=True) for step in pipe.step_specs
+        ]
+    else:
+        tasks = [task.name for task in pipe.tasks]
+    connect: Literal["auto", "explicit"] = "explicit" if pipe.connect == "explicit" else "auto"
+    return PipelineConf(
+        description=pipe.name or "pipeline",
+        connect=connect,
+        inputs=dict(pipe.input_decls),
+        output=dict(pipe.output_decls),
+        tasks=tasks,
+    )
+
+
+def _port(name: str, value: Any) -> PipelinePortDecl:
+    if isinstance(value, PipelinePortDecl):
+        return value
+    if isinstance(value, str):
+        return PipelinePortDecl(role=name, format=value)  # type: ignore[arg-type]
+    if isinstance(value, Mapping):
+        data = dict(value)
+        data.setdefault("role", name)
+        try:
+            return PipelinePortDecl.model_validate(data)
+        except ValidationError as exc:
+            raise CatalogValidationError(
+                f"Port '{name}': {_python_validation_detail(exc)}"
+            ) from exc
+    raise CatalogValidationError(f"Port '{name}' must be a format string or a role/format mapping.")
+
+
+def _python_defaults(
+    value: Optional[Union[PipelineDefaults, Mapping[str, Any]]],
+) -> Optional[PipelineDefaults]:
+    if value is None:
+        return None
+    if isinstance(value, PipelineDefaults):
+        return value
+    if isinstance(value, Mapping):
+        try:
+            return PipelineDefaults.model_validate(dict(value))
+        except ValidationError as exc:
+            raise CatalogValidationError(
+                f"`defaults` {_python_validation_detail(exc)}"
+            ) from exc
+    raise CatalogValidationError("`defaults` must be a mapping of path keys.")
+
+
+def _conf_error(name: str, exc: ValidationError) -> CatalogValidationError:
+    return CatalogValidationError(f"Pipeline '{name}': {_python_validation_detail(exc)}")
+
+
+def _with_pipeline_name(name: str, exc: CatalogValidationError) -> CatalogValidationError:
+    message = str(exc)
+    prefix = f"Pipeline '{name}'"
+    if message.startswith(prefix):
+        return exc
+    return CatalogValidationError(f"{prefix}: {message}")
+
+
+def _python_validation_detail(exc: ValidationError) -> str:
+    return _format_validation_errors(
+        exc,
+        empty="invalid configuration",
+        skip=(),
+        extra="full",
+    )
 
 
 def dump_pipeline_catalog(
