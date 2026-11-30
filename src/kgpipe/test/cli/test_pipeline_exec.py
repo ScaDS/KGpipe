@@ -206,12 +206,20 @@ def test_example_exec_runs_and_second_run_skips(tmp_path: Path):
     assert result_file.exists()
     assert "Running " not in first.stdout
     assert "Running " in first.stderr
+    log_path = Path(payload["reports"][0]["log"])
+    assert log_path.is_file()
+    assert log_path.parent == tmp_path / "out" / "logs"
 
     second = _invoke(args)
     assert second.exit_code == 0, second.stderr
     skipped = _json(second)
     assert skipped["status"] == "skipped"
+    assert skipped["reason"] == "cached"
     assert all(report["status"] == "skipped" for report in skipped["reports"])
+    assert all(report["reason"] == "cached" for report in skipped["reports"])
+    assert all(report["log"] is None for report in skipped["reports"])
+    assert "Skipping " in second.stderr
+    assert "cached" in second.stderr
 
     forced = _invoke(args + ["--force"])
     assert forced.exit_code == 0, forced.stderr
@@ -243,6 +251,86 @@ def test_example_exec_missing_input_exits_1(tmp_path: Path):
     assert "does not exist" in payload["error"]
     assert result.stdout.strip().startswith("command:")
     assert "Running " not in result.stdout
+
+
+def test_text_exec_stderr_is_one_line_per_task(tmp_path: Path):
+    source = tmp_path / "source.nt"
+    seed = tmp_path / "seed.nt"
+    source.write_text("<http://example.org/s> <http://example.org/p> <http://example.org/o> .\n")
+    seed.write_text("<http://example.org/a> <http://example.org/p> <http://example.org/b> .\n")
+    result = _invoke(
+        [
+            "exec",
+            str(SAMPLE),
+            "--module-path",
+            str(DUMMY_TASKS),
+            "--input",
+            str(source),
+            "--seed",
+            str(seed),
+            "--result",
+            str(tmp_path / "result.nt"),
+            "--data-dir",
+            str(tmp_path / "work"),
+        ]
+    )
+    assert result.exit_code == 0, result.stderr
+    stderr_lines = [line for line in result.stderr.splitlines() if line.strip()]
+    assert stderr_lines[-1] == "exec: sample success"
+    assert all(line.startswith("Running ") or line.startswith("exec:") for line in stderr_lines)
+    assert "Adding task" not in result.stderr
+    assert "Successfully discovered" not in result.stderr
+    assert result.stdout.splitlines()[0] == "success  sample"
+    assert "fingerprint:" in result.stdout
+    assert "Running " not in result.stdout
+    assert "cached" not in result.stdout
+    assert "cached" not in result.stderr
+
+    again = _invoke(
+        [
+            "exec",
+            str(SAMPLE),
+            "--module-path",
+            str(DUMMY_TASKS),
+            "--input",
+            str(source),
+            "--seed",
+            str(seed),
+            "--result",
+            str(tmp_path / "result.nt"),
+            "--data-dir",
+            str(tmp_path / "work"),
+        ]
+    )
+    assert again.exit_code == 0, again.stderr
+    assert again.stdout.splitlines()[0] == "skipped  sample  cached"
+    assert "dummy_match  skipped" in again.stdout
+    assert "cached" in again.stdout
+    assert "Skipping match  dummy_match  cached" in again.stderr
+    assert again.stderr.strip().splitlines()[-1] == "exec: sample skipped  cached"
+
+    verbose = _invoke(
+        [
+            "--verbose",
+            "exec",
+            str(SAMPLE),
+            "--module-path",
+            str(DUMMY_TASKS),
+            "--input",
+            str(source),
+            "--seed",
+            str(seed),
+            "--result",
+            str(tmp_path / "result.nt"),
+            "--data-dir",
+            str(tmp_path / "work"),
+            "--dry-run",
+        ]
+    )
+    assert verbose.exit_code == 0, verbose.stderr
+    assert "Adding task" in verbose.stderr
+    assert "Successfully discovered" in verbose.stderr
+    assert "Adding task" not in verbose.stdout
 
 
 def test_quiet_json_has_empty_stderr(tmp_path: Path):
@@ -345,3 +433,9 @@ def test_failing_task_exits_1(tmp_path: Path):
     assert "nope" in (payload["error"] or "")
     assert "Running " not in result.stdout
     assert "An error occurred" not in result.stdout
+    failed = payload["reports"][0]
+    assert failed["status"] == "failed"
+    log_text = Path(failed["log"]).read_text()
+    assert "nope" in log_text
+    assert "Traceback" in log_text
+    assert Path(failed["log"]).parent == tmp_path / "work" / "logs"

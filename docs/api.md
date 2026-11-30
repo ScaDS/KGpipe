@@ -33,7 +33,7 @@ for report in outcome.reports:
 
 `validate()` is the same resolution as `plan()` and does not execute tasks. `run()` plans first. An unknown task, a bad parameter, a backend the task does not declare, or ports that cannot be wired raise `CatalogValidationError` and name the pipeline. A task that fails, and a missing input file, come back as `outcome.status == "failed"` with `outcome.error` set. Task reports stay on `outcome.reports`.
 
-`outcome.status` is `success`, `skipped`, or `failed`. `skipped` means every task was skipped because its outputs were already on disk. `duration` is the wall time of that execution. `plan` on the result is the plan that ran.
+`outcome.status` is `success`, `skipped`, or `failed`. `skipped` means every task was skipped because its outputs were already on disk. Each of those reports has `reason == "cached"`. A task that runs sets `log_path` to its log file. `duration` is the wall time of that execution. `plan` on the result is the plan that ran.
 
 ## Typed configuration
 
@@ -88,7 +88,7 @@ pipeline = Pipeline(
 
 ## YAML
 
-`Pipeline.from_yaml` loads one catalog entry and plans it. A file with a single pipeline does not need a name. Arguments override `defaults` in the pipeline, which override `defaults` in the catalog. `${VAR}` and `${VAR:-default}` expand the same way as the loader. See [Pipelines](pipelines.md).
+`Pipeline.from_yaml` loads one catalog entry and plans it. A file with a single pipeline does not need a name. Arguments override `defaults` in the pipeline, which override `defaults` in the catalog. Relative paths in the file and in those arguments resolve against the catalog file, so the entry does not depend on the process working directory. `${VAR}` and `${VAR:-default}` expand the same way as the loader. See [Pipelines](pipelines.md).
 
 ```python
 from kgpipe import Pipeline

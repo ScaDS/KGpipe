@@ -1,0 +1,5 @@
+<http://example.org/doc/1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Document> .
+<http://example.org/doc/1> <http://example.org/mentions> <http://example.org/person/ada> .
+<http://example.org/person/ada> <http://www.w3.org/2000/01/rdf-schema#label> "Ada Lovelace" .
+<http://example.org/doc/1> <http://example.org/mentions> <http://example.org/work/analytical-engine> .
+<http://example.org/work/analytical-engine> <http://www.w3.org/2000/01/rdf-schema#label> "Analytical Engine" .

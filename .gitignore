@@ -10,6 +10,9 @@ out/
 .metals/
 .vscode/
 data/
+!experiments/examples/data/
+!experiments/examples/data/**
+experiments/examples/output/
 scratch/
 tools/
 config.yaml

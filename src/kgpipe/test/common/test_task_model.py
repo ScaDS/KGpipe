@@ -83,6 +83,7 @@ def test_kgtask_run_skips_when_outputs_exist(tmp_path: Path):
     )
 
     assert report.status == "skipped"
+    assert report.reason == "cached"
     assert called["count"] == 0
 
 

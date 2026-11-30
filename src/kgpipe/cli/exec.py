@@ -3,6 +3,9 @@
 ``validate``, ``plan``, and ``exec`` call :class:`kgpipe.Pipeline`. stdout is
 the result. Progress from tasks and one-line status messages go to stderr.
 ``--format json`` and ``--format yaml`` never share stdout with that progress.
+Each task that runs records stdout and stderr, including external commands,
+in ``logs/<step-id>.log`` under the data directory. The report's ``log``
+field points at that file.
 
 Exit codes:
 
@@ -160,12 +163,16 @@ def _run_payload(pipeline: Pipeline, outcome: PipelineRun) -> dict[str, Any]:
     )
     payload["duration"] = round(outcome.duration, 6)
     payload["result"] = _data(outcome.result)
+    if outcome.status == "skipped":
+        payload["reason"] = "cached"
     payload["reports"] = [
         {
             "task": report.task_name,
             "status": report.status,
             "duration": round(report.duration, 6),
             "error": report.error,
+            "log": report.log_path,
+            "reason": report.reason,
             "inputs": [_data(item) for item in report.inputs],
             "outputs": [_data(item) for item in report.outputs],
         }
@@ -189,7 +196,10 @@ def _error_payload(command: str, name: Optional[str], status: str, error: str) -
 
 def _format_text(payload: dict[str, Any]) -> str:
     name = payload.get("name") or ""
-    lines = [f"{payload['status']}  {name}".rstrip()]
+    headline = f"{payload['status']}  {name}".rstrip()
+    if payload.get("reason"):
+        headline = f"{headline}  {payload['reason']}"
+    lines = [headline]
     if payload.get("fingerprint"):
         lines.append(f"fingerprint: {payload['fingerprint']}")
     if payload.get("duration") is not None:
@@ -214,7 +224,10 @@ def _format_text(payload: dict[str, Any]) -> str:
                 lines.append(f"  parameters  {params}")
     for report in payload.get("reports") or []:
         suffix = f"  {report['error']}" if report.get("error") else ""
-        lines.append(f"{report['task']}  {report['status']}  {report['duration']:.3f}s{suffix}")
+        reason = f"  {report['reason']}" if report.get("reason") else ""
+        lines.append(f"{report['task']}  {report['status']}  {report['duration']:.3f}s{suffix}{reason}")
+        if report.get("log"):
+            lines.append(f"  log  {report['log']}")
     return "\n".join(lines)
 
 
@@ -413,6 +426,8 @@ def _dispatch(
 
     label = payload.get("name") or shown_name
     detail = payload.get("error") or payload["status"]
+    if payload.get("reason") and not payload.get("error"):
+        detail = f"{detail}  {payload['reason']}"
     _note(ctx, f"{command}: {label} {detail}", error=code != EXIT_OK)
     if output_format == "text" and code != EXIT_OK:
         ctx.exit(code)
@@ -536,6 +551,9 @@ def exec_cmd(
 
     PIPELINE_FILE is a kgpipe.pipeline/v1 catalog. NAME is required when the
     file defines more than one pipeline. ``--dry-run`` stops after planning.
+    Relative path options resolve against the catalog file. stdout is the
+    result. Progress goes to stderr. A task skipped because its outputs
+    already exist is marked cached. ``--force`` runs those tasks again.
 
     Exit status is 0 on success or when every task was skipped, 1 when a task
     fails, and 2 when the catalog cannot be planned.

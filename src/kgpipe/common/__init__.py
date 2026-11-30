@@ -1,29 +1,8 @@
 """
 Common utilities and models for KGbench.
+
+Importing this package does not configure logging and does not create a log file.
 """
-
-import logging
-import logging.handlers
-
-def setup_logging(log_file='app.log', level=logging.DEBUG):
-    # Get the root logger
-    root_logger = logging.getLogger()
-    root_logger.setLevel(level)
-
-    # Check if the root logger already has handlers (avoid adding multiple)
-    if not root_logger.handlers:
-        # Create file handler
-        file_handler = logging.FileHandler(log_file)
-        formatter = logging.Formatter(
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-        )
-        file_handler.setFormatter(formatter)
-
-        # Add the handler to the root logger
-        root_logger.addHandler(file_handler)
-
-# Call this once at the start of your application
-setup_logging()
 
 from .annotations import trace_task_run
 from .models import (

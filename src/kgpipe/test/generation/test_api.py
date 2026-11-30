@@ -268,6 +268,7 @@ def test_run_returns_structured_result(tmp_path: Path):
     again = pipeline.run()
     assert again.status == "skipped"
     assert again.reports[0].status == "skipped"
+    assert again.reports[0].reason == "cached"
 
 
 def test_failed_task_and_missing_input_stay_on_the_result(tmp_path: Path):
@@ -282,7 +283,7 @@ def test_failed_task_and_missing_input_stay_on_the_result(tmp_path: Path):
         data_dir=tmp_path / "work",
     ).run()
     assert failed.status == "failed"
-    assert failed.error == "nope"
+    assert failed.error is not None and failed.error.startswith("nope")
     assert failed.reports[0].status == "failed"
 
     missing = Pipeline(

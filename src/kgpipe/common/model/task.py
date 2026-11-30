@@ -1,5 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List, Dict, Mapping, Optional, Callable
 # import field
 from dataclasses import dataclass, field
@@ -9,6 +10,16 @@ import time
 import shutil
 from uuid import uuid4
 import inspect
+import traceback
+from kgpipe.common.logging import (
+    debug,
+    error,
+    progress,
+    task_log_file,
+    task_output_log,
+    verbose_enabled,
+    write_failure,
+)
 from kgpipe.common.model.default_catalog import TaskCategory
 from .configuration import (
     Parameter,
@@ -38,6 +49,8 @@ class KgTaskReport(BaseModel):
     duration: float
     status: str
     error: Optional[str] = None
+    log_path: Optional[str] = None
+    reason: Optional[str] = None
     config_profile: Optional[ConfigurationProfile] = None
 
     @model_validator(mode="before")
@@ -119,14 +132,30 @@ class KgTask:
             raise ValueError("Task dependencies must be non-empty module names")
 
     # TODO if configProfile is not provided, use the default config profile derived from the config_spec
-    def run(self, inputs: List[Data], outputs: List[Data], stable_files_override: bool = False, configProfile: Optional[ConfigurationProfile] = None) -> KgTaskReport:
-        """Execute the task with given inputs and outputs."""
+    def run(
+        self,
+        inputs: List[Data],
+        outputs: List[Data],
+        stable_files_override: bool = False,
+        configProfile: Optional[ConfigurationProfile] = None,
+        log_dir: Optional[Path] = None,
+        log_name: Optional[str] = None,
+    ) -> KgTaskReport:
+        """Execute the task with given inputs and outputs.
+
+        Stdout and stderr from the task, including external commands, are
+        copied to a log file. The report keeps that path and, on failure, the
+        exception text.
+        """
         start = time.time()
         report: KgTaskReport
+        log_path = self._log_path(outputs, log_dir, log_name)
         try:
             named_inputs = self._match(inputs, self.input_spec)
             named_outputs = self._match(outputs, self.output_spec)
-            print(f"Running {self.name} with\n\t inputs: {named_inputs}\n\t outputs: {named_outputs}")
+            label = self.name if not log_name or log_name == self.name else f"{log_name}  {self.name}"
+            debug(f"inputs: {named_inputs}")
+            debug(f"outputs: {named_outputs}")
 
             self._validate_required_data(named_inputs, self.input_spec, "inputs", inputs)
             self._validate_required_data(named_outputs, self.output_spec, "outputs", outputs)
@@ -134,25 +163,60 @@ class KgTask:
 
             # TODO needs to check config profile changes, or maybe not
             if self._should_skip(named_outputs):
-                print(f"Skipping task {self.name} because all outputs exist")
-                report = self._build_report(start, "skipped", list(named_inputs.values()), list(named_outputs.values()), config_profile=configProfile)
+                progress(f"Skipping {label}  cached")
+                report = self._build_report(
+                    start,
+                    "skipped",
+                    list(named_inputs.values()),
+                    list(named_outputs.values()),
+                    config_profile=configProfile,
+                    reason="cached",
+                )
                 self._trace_task_run_to_pipekg(report)
                 return report
 
-            self._call_function(named_inputs, named_outputs, configProfile)
-            report = self._build_report(start, "success", list(named_inputs.values()), list(named_outputs.values()), config_profile=configProfile)
+            progress(f"Running {label}")
+            with task_output_log(log_path):
+                self._call_function(named_inputs, named_outputs, configProfile)
+            report = self._build_report(
+                start,
+                "success",
+                list(named_inputs.values()),
+                list(named_outputs.values()),
+                config_profile=configProfile,
+                log_path=str(log_path),
+            )
             self._trace_task_run_to_pipekg(report)
             return report
 
         except Exception as e:
-            print(f"An error occurred while running the task '{self.name}'.")
-            print(f"Exception type: {type(e).__name__}")
-            print(f"Exception message: {e}")
-            import traceback
-            traceback.print_exc()
-            report = self._build_report(start, "failed", inputs, outputs, error=str(e), config_profile=configProfile)
+            write_failure(log_path, e)
+            error(f"Task {self.name} failed: {e}")
+            if verbose_enabled():
+                debug(traceback.format_exc())
+            message = str(e)
+            if log_path is not None:
+                message = f"{message}\nlog: {log_path}"
+            report = self._build_report(
+                start,
+                "failed",
+                inputs,
+                outputs,
+                error=message,
+                config_profile=configProfile,
+                log_path=str(log_path),
+            )
             self._trace_task_run_to_pipekg(report)
             return report
+
+    def _log_path(self, outputs: List[Data], log_dir: Optional[Path], log_name: Optional[str]) -> Path:
+        if log_dir is not None:
+            directory = Path(log_dir)
+        elif outputs:
+            directory = outputs[0].path.parent / "logs"
+        else:
+            directory = Path("logs")
+        return task_log_file(directory, log_name or self.name)
 
     def _trace_task_run_to_pipekg(self, report: KgTaskReport) -> None:
         # TODO print(f"Tracing task run to pipekg: {report}")
@@ -285,6 +349,8 @@ class KgTask:
         outputs: List[Data],
         error: Optional[str] = None,
         config_profile: Optional[ConfigurationProfile] = None,
+        log_path: Optional[str] = None,
+        reason: Optional[str] = None,
     ) -> KgTaskReport:
         return KgTaskReport(
             task=self,
@@ -295,6 +361,8 @@ class KgTask:
             duration=time.time() - start_ts,
             status=status,
             error=error,
+            log_path=log_path,
+            reason=reason,
             config_profile=config_profile,
         )
 

@@ -1,0 +1,5 @@
+<http://example.org/entity/ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Person> .
+<http://example.org/entity/ada> <http://www.w3.org/2000/01/rdf-schema#label> "Ada Lovelace" .
+<http://example.org/entity/ada> <http://example.org/birthYear> "1815"^^<http://www.w3.org/2001/XMLSchema#gYear> .
+<http://example.org/entity/engine> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Work> .
+<http://example.org/entity/engine> <http://www.w3.org/2000/01/rdf-schema#label> "Analytical Engine" .

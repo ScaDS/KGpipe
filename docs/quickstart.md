@@ -80,7 +80,7 @@ print(outcome.status, outcome.result.path)
 
 `pipeline.validate()` stops after planning and rejects unknown tasks, backend mismatches, bad parameter types, and combinations that cannot be wired. See [Pipelines](pipelines.md) for the schema and [Python API](api.md) for the run result.
 
-The same three steps are available on the command line. stdout is the result; progress goes to stderr. `--format json` keeps the document parseable.
+The same three steps are available on the command line. stdout is the result; progress goes to stderr. `--format json` keeps the document parseable. Relative `--input`, `--seed`, `--result`, and `--data-dir` paths resolve against the catalog file, just like the paths inside it. A second `exec` marks tasks `cached` when their outputs are already on disk.
 
 ```bash
 kgpipe validate experiments/examples/sample.yaml \

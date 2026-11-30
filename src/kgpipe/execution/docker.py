@@ -4,10 +4,21 @@ Docker execution utilities for KGbench.
 This module provides utilities for running Docker containers in KGbench tasks.
 """
 
-import docker
-from docker.errors import ContainerError, ImageNotFound
 from pathlib import Path
 from typing import Dict, Any, List, Optional
+
+import docker
+from docker.errors import ContainerError, ImageNotFound
+
+from kgpipe.common.logging import failure_excerpt, progress, record_external_output
+
+
+def _text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
 
 
 def docker_client(
@@ -17,7 +28,8 @@ def docker_client(
     environment: Optional[Dict[str, str]] = None,
     working_dir: str = "/data",
     timeout: int = 3600,
-    entrypoint: Optional[str] = None
+    entrypoint: Optional[str] = None,
+    log_path: Optional[Path] = None,
 ) -> Any:
     """
     Create and return a Docker client for running containerized tasks.
@@ -60,26 +72,38 @@ def docker_client(
             if environment:
                 container_config["environment"] = environment
             
-            # Run the container
             result = client.containers.run(**container_config)
-            
-            # Return the output
-            if hasattr(result, 'decode'):
-                return result.decode('utf-8')
-            else:
-                return str(result)
-                
+            output = _text(result)
+            record_external_output(output, "", label=image, log_path=log_path)
+            return output
+
         except ImageNotFound:
-            print(f"Docker image '{image}' not found. Please build or pull the image.")
             raise RuntimeError(f"Docker image '{image}' not found. Please build or pull the image.")
-        except ContainerError as e:
-            print(f"Container execution failed: {e.stderr}")
-            raise RuntimeError(f"Container execution failed: {e}")
-        except Exception as e:
-            print(f"Docker execution failed: {e}")
-            raise RuntimeError(f"Docker execution failed: {e}")
-    
-    print(f"Running container: {image} with volumes: {volumes} and command: {" ".join(command)}")
+        except ContainerError as exc:
+            stderr = _text(exc.stderr)
+            stdout = ""
+            container = getattr(exc, "container", None)
+            if container is not None:
+                try:
+                    stdout = _text(container.logs(stdout=True, stderr=False))
+                except Exception:
+                    stdout = ""
+            recorded = record_external_output(
+                stdout,
+                stderr,
+                label=f"{image} exit {getattr(exc, 'exit_status', 'failed')}",
+                log_path=log_path,
+            )
+            excerpt = failure_excerpt(stderr or stdout)
+            location = f" Log: {recorded}." if recorded else ""
+            message = f"Container execution failed: {image}.{location}"
+            if excerpt:
+                message = f"{message}\n{excerpt}"
+            raise RuntimeError(message) from exc
+        except Exception as exc:
+            raise RuntimeError(f"Docker execution failed: {exc}") from exc
+
+    progress(f"Running container: {image} command: {' '.join(command)}")
     return run_container
 
 

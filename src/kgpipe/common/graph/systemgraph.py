@@ -44,10 +44,6 @@ model = RDFBaseModel()
 
 try:
     if scheme == "sparql":
-        print(
-            f"Using SPARQL backend for system graph: http://{rest} with http://github.com/ScaDS/kgpipe/",
-            file=sys.stderr,
-        )
         backend = RDFSparqlBackend(
             endpoint=f"http://{rest}", 
             update_endpoint=f"http://{rest}",

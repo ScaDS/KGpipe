@@ -44,7 +44,7 @@ def load_optional_package(name: str, import_name: Optional[str] = None) -> bool:
         logger.error("Error discovering %s: %s", name, exc)
         return False
     _optional_packages[name] = {"name": name, "import_name": target, "available": True, "error": None}
-    logger.info("Successfully discovered %s", name)
+    logger.debug("Successfully discovered %s", name)
     return True
 
 
@@ -58,7 +58,7 @@ def discover_entry_points() -> None:
     - Metrics from installed packages
     - Evaluators from installed packages
     """
-    logger.info("Starting entry-point discovery...")
+    logger.debug("Starting entry-point discovery...")
     
     # Discover from kgpipe_tasks
     discover_kgpipe_tasks()
@@ -77,7 +77,7 @@ def discover_entry_points() -> None:
     
     sync_registry_to_systemgraph()
 
-    logger.info("Entry-point discovery completed")
+    logger.debug("Entry-point discovery completed")
 
 
 def sync_registry_to_systemgraph() -> None:
@@ -119,7 +119,7 @@ def discover_evaluation_components() -> None:
         from kgpipe_eval.metrics import register_metrics
 
         register_metrics()
-        logger.info("Successfully discovered kgpipe_eval metrics")
+        logger.debug("Successfully discovered kgpipe_eval metrics")
     except Exception as e:
         logger.error(f"Error discovering evaluation components: {e}")
 
@@ -201,7 +201,7 @@ def _import_python_module(py_file: Path, module_name: str) -> None:
     """Import a module by name, falling back to loading directly from a file path."""
     try:
         importlib.import_module(module_name)
-        logger.info(f"Successfully discovered module: {module_name}")
+        logger.debug("Successfully discovered module: %s", module_name)
         return
     except Exception as e:
         logger.debug(f"Could not import {module_name}: {e}")
@@ -212,7 +212,7 @@ def _import_python_module(py_file: Path, module_name: str) -> None:
             module = importlib.util.module_from_spec(spec)
             sys.modules.setdefault(module_name, module)
             spec.loader.exec_module(module)
-            logger.info(f"Successfully discovered module from file: {py_file} ({module_name})")
+            logger.debug("Successfully discovered module from file: %s (%s)", py_file, module_name)
     except Exception as e:
         logger.warning(f"Error discovering module {py_file} ({module_name}): {e}")
 

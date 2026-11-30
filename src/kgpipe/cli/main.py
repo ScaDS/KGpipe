@@ -9,6 +9,8 @@ from typing import Optional
 import click
 from rich.console import Console
 
+from kgpipe.common.logging import configure_logging
+
 # Import all subcommands
 from .run import run_cmd
 from .eval import eval_cmd
@@ -61,14 +63,13 @@ def cli(ctx: click.Context, config: Optional[str], verbose: bool, quiet: bool):
     ctx.obj["config"] = config
     ctx.obj["verbose"] = verbose
     ctx.obj["quiet"] = quiet
-    
-    # Set up logging level
     if quiet:
         ctx.obj["log_level"] = "ERROR"
     elif verbose:
         ctx.obj["log_level"] = "DEBUG"
     else:
         ctx.obj["log_level"] = "INFO"
+    configure_logging(quiet=quiet, verbose=verbose)
 
 
 # Add all subcommands

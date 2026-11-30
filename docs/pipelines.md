@@ -177,9 +177,13 @@ kgpipe exec experiments/examples/sample.yaml --dry-run \
   --module-path experiments/examples/src/kgpipe_examples/dummy_tasks.py
 ```
 
-`--dry-run` resolves the plan and does not run tasks. `--force` runs a task again when its outputs are already on disk. Relative `--input`, `--seed`, `--result`, `--output`, and `--ontology` paths resolve against the catalog file, the same way `Pipeline.from_yaml` does.
+`--dry-run` resolves the plan and does not run tasks. `--force` runs a task again when its outputs are already on disk.
 
-stdout is the result. Task progress and the status line go to stderr. `--format json` or `--format yaml` keeps that progress off stdout, so the document can be parsed as-is. `--quiet` drops the progress and the success line. Errors stay on stderr.
+Relative paths in the catalog, and relative `--input`, `--seed`, `--result`, `--output` / `--data-dir`, and `--ontology` values, resolve against the catalog file. The same command works from any working directory, and a path written in the YAML means the same file as the same path passed on the command line. `Pipeline.from_yaml` uses that directory as `base_dir`. An absolute path is used as given.
+
+stdout is the requested result. In the default text format that is the status, fingerprint, ports, and one line per task report. `--format json` and `--format yaml` print only that document. stderr is progress: one line per task (`Running match  dummy_match`) and a status line (`exec: sample success`). `--quiet` hides progress and the success line. Errors stay on stderr. `--verbose` adds resolved paths, discovery notes, and tracebacks.
+
+A task whose outputs are already on disk is not run again. Both streams mark that as `cached` (`Skipping match  dummy_match  cached`, and `skipped  sample  cached` on stdout). `--force` ignores the cache. Importing KGpipe does not configure the root logger or create a log file. Each task that runs writes `logs/<step-id>.log` under the pipeline data directory, including Docker stdout and stderr and the traceback on failure. The report's `log` field is that path. A cached task does not write a new log.
 
 | Exit | Meaning |
 |---|---|
@@ -191,7 +195,7 @@ stdout is the result. Task progress and the status line go to stderr. `--format 
 
 ## Execution
 
-`run()` executes `plan.steps` in order. Each task receives the files `build()` chose. A task is skipped when its output files already exist, unless `stable_files_override=True`.
+`run()` executes `plan.steps` in order. Each task receives the files `build()` chose. A task is skipped when its output files already exist, unless `stable_files_override=True`. A skipped report has `reason == "cached"`. A task that runs sets `log_path` to `logs/<step-id>.log` under the data directory.
 
 ```python
 reports = pipe.run()

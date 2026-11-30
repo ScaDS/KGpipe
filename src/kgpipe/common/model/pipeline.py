@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Union, Type
 import json
 from uuid import uuid4
-import logging
 import shutil
+from kgpipe.common.logging import debug
 from kgcore.api.kg import KGId
 from rdflib import Graph
 from pydantic import BaseModel, Field, field_validator
@@ -313,7 +313,10 @@ class KgPipe:
                     f"got {len(outputs)}."
                 )
             else:
-                print(f"Adding task '{task.name}' to plan with\n\t inputs: {[str(i.path) for i in inputs]} and \n\t outputs: {[str(o.path) for o in outputs]}")
+                debug(
+                    f"Adding task '{task.name}' to plan with\n\t inputs: {[str(i.path) for i in inputs]} "
+                    f"and \n\t outputs: {[str(o.path) for o in outputs]}"
+                )
                 calls.append(KgPipePlanStep(
                     task=task.name,
                     id=step_id,
@@ -557,13 +560,12 @@ class KgPipe:
         self.previous_was_skipped = True
 
         reports: List[KgTaskReport] = []
+        log_dir = Path(self.data_dir) / "logs" if self.data_dir else None
         for task_spec in self.plan.steps:
             # Find the corresponding task
             task = next((t for t in self.tasks if t.name == task_spec.task), None)
             if not task:
                 raise ValueError(f"Task {task_spec.task} not found in pipeline")
-            
-            logging.info(f"Running {task.name} with\n\t inputs: {[str(i.path) for i in task_spec.input]}\n\t outputs: {[str(o.path) for o in task_spec.output]}")
 
             # Validate inputs exist
             for input_data in task_spec.input:
@@ -581,6 +583,8 @@ class KgPipe:
                     task_spec.output,
                     stable_files_override=stable_files_override,
                     configProfile=configProfile,
+                    log_dir=log_dir,
+                    log_name=task_spec.id or task.name,
                 )
             else:
                 report = task.run(
@@ -588,6 +592,8 @@ class KgPipe:
                     task_spec.output,
                     stable_files_override=True,
                     configProfile=configProfile,
+                    log_dir=log_dir,
+                    log_name=task_spec.id or task.name,
                 )
 
             if report.status != "skipped":
