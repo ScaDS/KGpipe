@@ -181,11 +181,11 @@ kgpipe exec experiments/examples/sample.yaml --dry-run \
 
 Relative paths in the catalog, and relative `--input`, `--seed`, `--result`, `--output` / `--data-dir`, and `--ontology` values, resolve against the catalog file. The same command works from any working directory, and a path written in the YAML means the same file as the same path passed on the command line. `Pipeline.from_yaml` uses that directory as `base_dir`. An absolute path is used as given.
 
-stdout is the requested result. In the default text format that is the status, fingerprint, attempt id, report path, ports, and one line per task report. `--format json` and `--format yaml` print only that document. stderr is progress: one line per task (`Running match  dummy_match`) and a status line (`exec: sample success`). `--quiet` hides progress and the success line. Errors stay on stderr. `--verbose` adds resolved paths, discovery notes, and tracebacks.
+stdout is the requested result. In the default text format that is the status, fingerprint, attempt id, report path, ports, and one line per task report. `--format json` and `--format yaml` print only that document. stderr is progress: one line per task (`Running sample  match  dummy_match`) and a status line (`exec: sample success`). The first word after `Running` is the pipeline, so parallel jobs stay distinct. `--quiet` hides progress and the success line. Errors stay on stderr. `--verbose` adds resolved paths, discovery notes, and tracebacks.
 
 The durable result is not stdout. Each attempt writes `report.json` (`kgpipe.execution/v1`), `summary.txt`, `plan.json`, and `artifacts.json` under `<data-dir>/runs/<attempt-id>/`. `fingerprint` is the resolved configuration. `run_id` and `attempt_id` identify this execution and are different values. The same candidate run twice has one fingerprint and two attempt ids. `artifacts.json` lists file URIs and sha256 checksums for the inputs, outputs, logs, and the report itself. `discover_artifacts` reads those files.
 
-A task whose outputs are already on disk is not run again. Both streams mark that as `cached` (`Skipping match  dummy_match  cached`, and `skipped  sample  cached` on stdout). `--force` ignores the cache. Importing KGpipe does not configure the root logger or create a log file. Each task that runs writes `logs/<step-id>.log` inside that attempt directory, including Docker stdout and stderr and the traceback on failure. The report's `log` field is that path. A cached task does not write a new log. A failed or interrupted attempt still leaves its directory. The report is `running` until the attempt finishes, so a hard stop leaves that directory in place.
+A task whose outputs are already on disk is not run again. Both streams mark that as `cached` (`Skipping sample  match  dummy_match  cached`, and `skipped  sample  cached` on stdout). `--force` ignores the cache. Importing KGpipe does not configure the root logger or create a log file. Each task that runs writes `logs/<step-id>.log` inside that attempt directory, including Docker stdout and stderr and the traceback on failure. The report's `log` field is that path. A cached task does not write a new log. A failed or interrupted attempt still leaves its directory. The report is `running` until the attempt finishes, so a hard stop leaves that directory in place.
 
 | Exit | Meaning |
 |---|---|
@@ -206,3 +206,32 @@ for report in reports:
 ```
 
 Replacing `pipe.tasks[i]` requires another `build()` before `run()`. The new plan re-resolves the ports.
+
+## Independent jobs
+
+`execute_jobs` runs pipelines that do not depend on each other. Steps inside one pipeline stay in order. A search strategy that picks the next candidate from earlier scores submits one job at a time. A strategy that already chose an independent set — a random sample, an initial population, or a fixture list with one directory per candidate — can submit that set together.
+
+Each job is a `JobSpec`: a `PipelineConf`, the files it reads and writes, and its own `data_dir`. Tasks are registry names. `modules` or `module_paths` imports them before the job runs. The worker cap defaults to `parallel_jobs` in the KGpipe config, which is 1, so the batch runs in the current process. A cap above 1, a wall-clock timeout, a CPU-time limit, or a `CancelToken` runs each job in a spawned process. Parallel jobs must use different data directories. A shared directory is rejected before any task runs. Attempt logs stay under that job's `runs/<attempt-id>/`.
+
+A batch of more than one job writes an orchestration report (`kind` is `orchestration`) and sets `parent_run_id` on each pipeline attempt. The report records `limits` (`max_workers`, and `timeout_s` or `cpu_time_s` when set) and `provenance.backend` (`local` or `local-process`). A task or process failure is `failed` with `error_type`. A wall-clock timeout is `failed` with `TimeoutError`. Cancelling the batch marks jobs that have not finished as `interrupted` and leaves a finished job unchanged. Results come back in submission order.
+
+```python
+from kgpipe.execution import JobSpec, execute_jobs
+from kgpipe.generation.spec import PipelineConf
+
+jobs = [
+    JobSpec(
+        name="one",
+        conf=PipelineConf(description="one", tasks=["copy_triples"]),
+        source="one/source.nt",
+        seed="one/seed.nt",
+        result="one/result.nt",
+        data_dir="one/work",
+        module_paths=["pkg/tasks.py"],
+    ),
+]
+batch = execute_jobs(jobs, max_workers=2)
+print(batch.runs[0].status, batch.runs[0].report_path)
+```
+
+A search candidate uses the same job. `pipeline_conf_from_candidate` builds the `PipelineConf`, and the job points it at an isolated data directory.

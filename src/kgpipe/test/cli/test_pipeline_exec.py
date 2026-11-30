@@ -316,7 +316,7 @@ def test_text_exec_stderr_is_one_line_per_task(tmp_path: Path):
     assert again.stdout.splitlines()[0] == "skipped  sample  cached"
     assert "dummy_match  skipped" in again.stdout
     assert "cached" in again.stdout
-    assert "Skipping match  dummy_match  cached" in again.stderr
+    assert "Skipping sample  match  dummy_match  cached" in again.stderr
     assert again.stderr.strip().splitlines()[-1] == "exec: sample skipped  cached"
 
     verbose = _invoke(

@@ -23,6 +23,7 @@ from kgpipe.common.model.pipeline import KgPipe, KgPipePlan
 from kgpipe.common.model.task import KgTask, KgTaskReport, TaskInterrupted
 from kgpipe.execution.report import (
     ExecutionReport,
+    ResourceLimits,
     new_attempt_id,
     new_run_id,
     pipeline_execution_report,
@@ -65,7 +66,8 @@ class PipelineRun(BaseModel):
 
     ``status`` is ``success`` when at least one task succeeded and none failed,
     ``skipped`` when every task was skipped, and ``failed`` when a task failed
-    or execution stopped. Task failures stay on ``reports``. ``duration`` is
+    or execution stopped. A cancelled batch job can also be ``interrupted``.
+    Task failures stay on ``reports``. ``duration`` is
     the wall time of the execution call. ``plan`` is the plan that was executed.
 
     ``fingerprint`` is the resolved configuration. ``run_id`` identifies the
@@ -77,7 +79,7 @@ class PipelineRun(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     name: str
-    status: Literal["success", "failed", "skipped"]
+    status: Literal["success", "failed", "skipped", "interrupted"]
     plan: KgPipePlan
     reports: list[KgTaskReport]
     result: Optional[Data] = None
@@ -299,6 +301,8 @@ class Pipeline:
         run_id: Optional[str] = None,
         attempt_id: Optional[str] = None,
         parent_run_id: Optional[str] = None,
+        execution_backend: Optional[str] = None,
+        limits: Optional[ResourceLimits] = None,
     ) -> PipelineRun:
         """Plan the pipeline, execute it, and return a :class:`PipelineRun`.
 
@@ -312,9 +316,11 @@ class Pipeline:
         The same configuration keeps one fingerprint and gets a new
         ``attempt_id`` on every call. Pass ``run_id`` to group retries.
         ``parent_run_id`` links this attempt to an optimization or
-        orchestration run. An interrupt writes ``status='interrupted'`` and is
-        re-raised. A report with ``status='running'`` is written first, so a
-        hard stop still leaves a directory to discover.
+        orchestration run. ``execution_backend`` and ``limits`` are stored on
+        the attempt when a batch executor supplies them. An interrupt writes
+        ``status='interrupted'`` and is re-raised. A report with
+        ``status='running'`` is written first, so a hard stop still leaves a
+        directory to discover.
         """
         pipe = self._ensure()
         resolved_run_id = run_id or new_run_id()
@@ -350,7 +356,8 @@ class Pipeline:
                 error=error,
                 error_type=error_type,
                 parent_run_id=parent_run_id,
-                backend=self._backend,
+                backend=self._backend if execution_backend is None else execution_backend,
+                limits=limits,
             )
             written = write_report(execution, directory)
             written_report = written.report

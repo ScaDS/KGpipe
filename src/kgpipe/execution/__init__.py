@@ -9,7 +9,14 @@ from __future__ import annotations
 from typing import Any
 
 __all__ = [
+    "BatchResult",
+    "CancelToken",
+    "Executor",
+    "JobSpec",
+    "ResourceLimits",
+    "WorkspaceCollisionError",
     "docker_client",
+    "execute_jobs",
     "run_docker_task",
 ]
 
@@ -23,4 +30,16 @@ def __getattr__(name: str) -> Any:
         from .docker import run_docker_task
 
         return run_docker_task
+    if name == "ResourceLimits":
+        from .report import ResourceLimits
+
+        return ResourceLimits
+    if name in {"BatchResult", "CancelToken", "Executor", "JobSpec", "WorkspaceCollisionError"}:
+        from . import base as execution_base
+
+        return getattr(execution_base, name)
+    if name == "execute_jobs":
+        from .local import execute_jobs
+
+        return execute_jobs
     raise AttributeError(f"module 'kgpipe.execution' has no attribute {name!r}")

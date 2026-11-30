@@ -595,6 +595,7 @@ class KgPipe:
                     configProfile=configProfile,
                     log_dir=log_dir,
                     log_name=task_spec.id or task.name,
+                    pipeline_name=self.name,
                 )
             except TaskInterrupted as interrupted:
                 reports.append(interrupted.report)

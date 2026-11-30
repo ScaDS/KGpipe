@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Literal, Optional, Sequence
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from kgpipe.common.model.pipeline import KgPipePlan
 from kgpipe.common.model.task import KgTaskReport
@@ -72,6 +72,30 @@ class TaskAttempt(BaseModel):
     outputs: list[ArtifactRef] = Field(default_factory=list)
 
 
+class ResourceLimits(BaseModel):
+    """Caps applied to one attempt or to the batch that started it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_workers: int = 1
+    timeout_s: Optional[float] = None
+    cpu_time_s: Optional[float] = None
+
+    @field_validator("max_workers")
+    @classmethod
+    def _at_least_one(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("max_workers must be at least 1.")
+        return value
+
+    @field_validator("timeout_s", "cpu_time_s")
+    @classmethod
+    def _positive(cls, value: Optional[float]) -> Optional[float]:
+        if value is not None and value <= 0:
+            raise ValueError("A resource limit must be greater than zero.")
+        return value
+
+
 class Provenance(BaseModel):
     """Where and with which code an attempt ran."""
 
@@ -110,6 +134,7 @@ class ExecutionReport(BaseModel):
     plan: dict[str, Any] = Field(default_factory=dict)
     tasks: list[TaskAttempt] = Field(default_factory=list)
     artifacts: list[ArtifactRef] = Field(default_factory=list)
+    limits: Optional[ResourceLimits] = None
     provenance: Provenance
 
 
@@ -231,6 +256,7 @@ def build_execution_report(
     parent_run_id: Optional[str] = None,
     command: Optional[str] = None,
     backend: Optional[str] = None,
+    limits: Optional[ResourceLimits] = None,
 ) -> ExecutionReport:
     """Build a report for a pipeline attempt or for an optimization or orchestration parent."""
     started = started_at or datetime.now(timezone.utc)
@@ -253,6 +279,7 @@ def build_execution_report(
         plan=dict(plan or {}),
         tasks=list(tasks or []),
         artifacts=list(artifacts or []),
+        limits=limits,
         provenance=provenance
         or collect_provenance(parent_run_id=parent_run_id, command=command, backend=backend),
     )
@@ -276,6 +303,7 @@ def pipeline_execution_report(
     parent_run_id: Optional[str] = None,
     command: Optional[str] = None,
     backend: Optional[str] = None,
+    limits: Optional[ResourceLimits] = None,
 ) -> ExecutionReport:
     """Report for one fixed-pipeline attempt, including the resolved plan and task timings."""
     tasks = _task_attempts(plan, reports)
@@ -300,6 +328,7 @@ def pipeline_execution_report(
         parent_run_id=parent_run_id,
         command=command,
         backend=backend,
+        limits=limits,
     )
 
 
@@ -317,6 +346,13 @@ def render_summary(report: ExecutionReport, *, report_path: Optional[Path] = Non
         f"attempt: {report.attempt_id}",
         f"duration: {report.duration:.3f}s",
     ]
+    if report.limits is not None:
+        parts = [f"workers={report.limits.max_workers}"]
+        if report.limits.timeout_s is not None:
+            parts.append(f"timeout={report.limits.timeout_s:g}s")
+        if report.limits.cpu_time_s is not None:
+            parts.append(f"cpu={report.limits.cpu_time_s:g}s")
+        lines.append("limits: " + " ".join(parts))
     if report.error:
         lines.append(f"error: {report.error}")
     result = _result_path(report)

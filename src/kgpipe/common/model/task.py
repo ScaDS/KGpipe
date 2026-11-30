@@ -99,6 +99,23 @@ class TaskStatus(Enum):
 # class TaskCatalog():
 #     pass
 
+def _progress_label(pipeline_name: Optional[str], step_name: Optional[str], task_name: str) -> str:
+    """Name a progress line so parallel jobs are not identical.
+
+    The pipeline comes first. A step id is included when it differs from the
+    task, which is the existing ``match  dummy_match`` form.
+    """
+    parts: List[str] = []
+    if pipeline_name and pipeline_name != "Unknown":
+        parts.append(pipeline_name)
+    step = step_name or task_name
+    if step not in parts:
+        parts.append(step)
+    if task_name not in parts:
+        parts.append(task_name)
+    return "  ".join(parts)
+
+
 @dataclass
 class KgTask:
     """Represents a task that can be executed in a pipeline."""
@@ -154,6 +171,7 @@ class KgTask:
         configProfile: Optional[ConfigurationProfile] = None,
         log_dir: Optional[Path] = None,
         log_name: Optional[str] = None,
+        pipeline_name: Optional[str] = None,
     ) -> KgTaskReport:
         """Execute the task with given inputs and outputs.
 
@@ -169,7 +187,7 @@ class KgTask:
         try:
             named_inputs = self._match(inputs, self.input_spec)
             named_outputs = self._match(outputs, self.output_spec)
-            label = self.name if not log_name or log_name == self.name else f"{log_name}  {self.name}"
+            label = _progress_label(pipeline_name, log_name, self.name)
             debug(f"inputs: {named_inputs}")
             debug(f"outputs: {named_outputs}")
 
