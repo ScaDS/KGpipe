@@ -1,0 +1,65 @@
+name: install
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      cuda:
+        description: Also verify the CUDA extra
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  python-env:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            extras: ""
+            mode: core
+          - name: ml-cpu
+            extras: "--extra ml --extra cpu"
+            mode: ml-cpu
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Verify install
+        run: uv run --locked --no-dev ${{ matrix.extras }} python scripts/check_clean_install.py ${{ matrix.mode }}
+
+      - name: CLI help
+        run: uv run --locked --no-dev ${{ matrix.extras }} kgpipe --help
+
+      - name: Packaging tests
+        if: matrix.mode == 'core'
+        run: uv run --locked --no-dev pytest src/kgpipe/test/test_container_images.py src/kgpipe/test/test_lazy_ml_imports.py
+
+  ml-cuda:
+    if: github.event_name == 'workflow_dispatch' && inputs.cuda
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-suffix: cuda
+
+      - name: Verify CUDA extra
+        run: uv run --locked --no-dev --extra ml --extra cuda python scripts/check_clean_install.py ml-cuda
+
+      - name: CLI help
+        run: uv run --locked --no-dev --extra ml --extra cuda kgpipe --help

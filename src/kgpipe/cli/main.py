@@ -30,7 +30,7 @@ console = Console()
 
 
 @click.group()
-@click.version_option(version="0.1.0", prog_name="kgpipe")
+@click.version_option(package_name="KGpipe", prog_name="kgpipe")
 @click.option(
     "--config", 
     "-c", 

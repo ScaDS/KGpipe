@@ -23,6 +23,8 @@ If you need the optional ML stack (transformers / sentence-transformers), instal
 pip install -e ".[ml]"
 ```
 
+Core, ML extras, and the Docker images tasks expect are listed in [Dependencies and containers](containers.md).
+
 ## Create a new experiment (recommended starting point)
 
 The easiest way to get a working project layout is to copy the template in `experiments/examples/`.

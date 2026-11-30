@@ -35,6 +35,7 @@ nav:
   - KGI-Bench (benchmark site): https://scads.github.io/KGI-Bench/
   - Concepts:
       - Tasks: tasks.md
+      - Dependencies and containers: containers.md
       - Pipelines: pipelines.md
       - Python API: api.md
       - Configuration: configuration.md

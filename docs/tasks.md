@@ -40,7 +40,7 @@ def my_python_task(inputs: Dict[str, Data], outputs: Dict[str, Data]):
 
 ## Example: Task using Docker environment
 
-For existing software with command-line interfaces, you can wrap them in Docker containers. KGpipe will use your local Docker environment to execute these tasks.
+For existing software with command-line interfaces, you can wrap them in Docker containers. KGpipe will use your local Docker environment to execute these tasks. Images the shipped tasks run are listed in [Dependencies and containers](containers.md). Build or load them locally; they are not part of the Python install.
 
 **Wrapping the tool**
 

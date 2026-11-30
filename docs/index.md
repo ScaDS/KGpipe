@@ -32,6 +32,7 @@ cd experiments/examples
 ## How to use KGpipe (docs map)
 
 - Define tasks: [Task specification](tasks.md)
+- Python extras and Docker images: [Dependencies and containers](containers.md)
 - Build and run pipelines: [Pipelines](pipelines.md)
 - Call the Python API: [Python API](api.md)
 - Configure runs and task parameters: [Configuration](configuration.md) and [Parameters](parameters.md)

@@ -30,7 +30,7 @@ Reference example:
 - `src/kgpipe_tasks/entity_resolution/matcher/paris_rdf_matcher.py`
 
 What to document for each wrapper:
-- Docker image name + how to build/pull it
+- Docker image name + how to build/pull it (shipped wrappers are listed in [Dependencies and containers](containers.md))
 - command template (mapping KGpipe input/output keys to CLI args)
 - volume mounts / working dir assumptions
 - required environment variables

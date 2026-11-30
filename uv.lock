@@ -838,7 +838,7 @@ wheels = [
 [[package]]
 name = "kgcore"
 version = "0.1.0"
-source = { git = "https://github.com/Vehnem/kgcore.git#62aad8b1937fe613f4b28372d142961fbfe78547" }
+source = { git = "https://github.com/Vehnem/kgcore.git?rev=62aad8b1937fe613f4b28372d142961fbfe78547#62aad8b1937fe613f4b28372d142961fbfe78547" }
 dependencies = [
     { name = "click" },
     { name = "pydantic" },
@@ -915,7 +915,7 @@ requires-dist = [
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", specifier = ">=0.135.1" },
     { name = "jsonpath-ng", specifier = ">=1.7.0" },
-    { name = "kgcore", git = "https://github.com/Vehnem/kgcore.git" },
+    { name = "kgcore", git = "https://github.com/Vehnem/kgcore.git?rev=62aad8b1937fe613f4b28372d142961fbfe78547" },
     { name = "matplotlib", specifier = ">=3.5.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'" },

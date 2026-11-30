@@ -31,7 +31,7 @@ dependencies = [
     "jsonpath-ng>=1.7.0",
     "SPARQLWrapper>=2.0.0",
     "redis>=7.0.0",
-    "kgcore @ git+https://github.com/Vehnem/kgcore.git",
+    "kgcore @ git+https://github.com/Vehnem/kgcore.git@62aad8b1937fe613f4b28372d142961fbfe78547",
     "streamlit-elements>=0.1.0",
     "uvicorn>=0.41.0",
     "fastapi>=0.135.1",
@@ -106,6 +106,11 @@ kgpipe = ["*.yaml", "*.yml"]
 
 [project.scripts]
 kgpipe = "kgpipe.cli.main:cli"
+
+[tool.pytest.ini_options]
+markers = [
+    "docker: requires a local Docker daemon and pulls alpine:3.20",
+]
 
 [tool.coverage.run]
 source = ["src/kgpipe"]

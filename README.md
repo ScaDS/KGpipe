@@ -119,5 +119,7 @@ uv pip install ".[ml,cpu]"
 uv pip install ".[ml,cuda]"
 ```
 
+Docker-backed tasks need a local Docker daemon and images that are not part of the Python install. The extra matrix and the image list are in [docs/containers.md](docs/containers.md).
+
 ## Experiments
 - **[moviekg](experiments/moviekg/README.md)** evaluation of pipelines, building a Movie KG from three sources (rdf, json, text).
