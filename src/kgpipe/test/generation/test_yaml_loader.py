@@ -371,3 +371,19 @@ def test_moviekg_rdf_base_migration_still_loads():
     assert rdf.parameters["entity_matching_threshold"] == 0.99
     assert rdf.connect == "auto"
     assert "paris_entity_matching" in rdf.tasks
+    for name, source_format in (
+        ("rdf_base", "nt"),
+        ("json_base", "json"),
+        ("text_base", "txt"),
+        ("rdf_alt", "nt"),
+    ):
+        conf = catalog.root[name]
+        assert conf.inputs["source"].format == source_format
+        assert conf.inputs["seed"].format == "nt"
+        assert conf.output["result"].format == "nt"
+    assert catalog.root["rdf_alt"].parameters == {
+        "entity_matching_threshold": 0.5,
+        "relation_matching_threshold": 0.1,
+    }
+    assert catalog.root["rdf_llm"].config == {"LLM_MODEL": "gpt-5-mini"}
+    assert catalog.root["text_llm"].config == {"LLM_MODEL": "gpt-5-mini"}

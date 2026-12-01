@@ -4,7 +4,7 @@ A pipeline catalog is a user specification. `KgPipe.build()` resolves it into a 
 
 ## Catalog
 
-The catalog schema version is `kgpipe.pipeline/v1`, written as the root `schema` key. That key is not a pipeline. Files that omit it still load as v1. An unknown `schema` value is rejected. `experiments/examples/sample.yaml` is a single-pipeline file in this form. `experiments/examples/pipeline.conf` is a larger catalog of the same dummy tasks (`experiments/examples/src/kgpipe_examples/dummy_tasks.py`). `experiments/moviekg/pipeline.conf` is the MovieKG catalog: `rdf_base` uses typed `parameters` and port declarations; other entries still use the legacy `config` map and an ordered list of task names. `connect` defaults to `auto`.
+The catalog schema version is `kgpipe.pipeline/v1`, written as the root `schema` key. That key is not a pipeline. Files that omit it still load as v1. An unknown `schema` value is rejected. `experiments/examples/sample.yaml` is a single-pipeline file in this form. `experiments/examples/pipeline.conf` is a larger catalog of the same dummy tasks (`experiments/examples/src/kgpipe_examples/dummy_tasks.py`). `experiments/moviekg/pipeline.conf` is the MovieKG catalog. Each entry declares `inputs` and `output`, so a JSON or text source still keeps an N-Triples seed. `rdf_base` and `rdf_alt` store their historical thresholds in `parameters`. The LLM entries keep `LLM_MODEL` in `config` because those tasks read `DEFAULT_LLM_MODEL_NAME`. `connect` defaults to `auto`.
 
 ```yaml
 schema: kgpipe.pipeline/v1

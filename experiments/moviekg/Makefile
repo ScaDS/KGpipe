@@ -16,6 +16,10 @@ pipelines:
 pipelines-llm:
 	pytest -v src/moviekg/pipelines/ -k "llm"
 
+# Plan rdf_base, json_base, and text_base. Does not execute tasks or need the dataset.
+baseline:
+	bash baseline.sh
+
 # === Docker ===
 
 $(BASE_DIR)/.kgpipe-docker-built:

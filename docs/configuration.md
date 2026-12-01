@@ -55,16 +55,18 @@ A pipeline parameter that matches no task `config_spec` is an error. A step para
 
 ## Legacy `config` map
 
-MovieKG `rdf_base` now uses typed `parameters`. Other MovieKG entries still carry a string map:
+MovieKG reference entries store match thresholds in `parameters`. `rdf_alt` keeps the historical cutoffs `entity_matching_threshold: 0.5` and `relation_matching_threshold: 0.1`. The LLM entries still carry the model name in `config`, because those tasks read `DEFAULT_LLM_MODEL_NAME` from the environment. The historical pytest runner copies `LLM_MODEL` into that variable. A CLI run sets it directly:
+
+```bash
+DEFAULT_LLM_MODEL_NAME=gpt-5-mini kgpipe exec experiments/moviekg/pipeline.conf text_llm --package kgpipe_tasks --package kgpipe_llm.tasks
+```
 
 ```yaml
 config:
-    ENTITY_MATCHING_THRESHOLD: "0.99"
-    RELATION_MATCHING_THRESHOLD: "0.5"
     LLM_MODEL: "gpt-5-mini"
 ```
 
-`build_from_conf` binds these keys onto each task that declares them. `fusion_first_value` reads `entity_matching_threshold` and `relation_matching_threshold` from that profile. The MovieKG runner still copies `LLM_MODEL` into `DEFAULT_LLM_MODEL_NAME` for the LLM tasks.
+`build_from_conf` still binds a legacy string map onto each task that declares those keys. `fusion_first_value` reads `entity_matching_threshold` and `relation_matching_threshold` from that profile.
 
 When a task does declare `config_spec`, the same keys are also bound as parameters:
 
