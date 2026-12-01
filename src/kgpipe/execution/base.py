@@ -18,7 +18,7 @@ from kgpipe.execution.attempt import PipelineRun
 from kgpipe.execution.report import ExecutionReport, ResourceLimits
 from kgpipe.generation.spec import PipelineConf
 
-ExecutorBackend = Literal["local", "local-process"]
+ExecutorBackend = Literal["local", "local-process", "swarm"]
 
 
 class WorkspaceCollisionError(ValueError):

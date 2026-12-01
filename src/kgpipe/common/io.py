@@ -8,9 +8,18 @@ import os
 def get_docker_volume_bindings(data_list: List[Data], container_base: str = "/data") -> Tuple[Dict[str, Dict[str, str]], Dict[Path, Path]]:
     """
     Given a list of Data objects, return a Docker volumes dict and a mapping from host path to container path.
-    - All unique parent directories are mounted to the container under /data.
-    - Returns (volumes_dict, host_to_container_path_map)
+
+    Inside a Swarm job (``KGPIPE_VOLUME`` set), every file must already live in
+    the job's named volume. The binding mounts that volume, and container paths
+    stay unchanged. Otherwise each parent directory is bind-mounted under
+    ``container_base``.
     """
+    from kgpipe.execution.swarm import pipeline_workspace
+
+    workspace = pipeline_workspace()
+    if workspace is not None:
+        return _named_volume_bindings(data_list, volume=workspace[0], root=workspace[1])
+
     volumes = {}
     host_to_container = {}
     container_base_path = Path(container_base)
@@ -42,6 +51,33 @@ def get_docker_volume_bindings(data_list: List[Data], container_base: str = "/da
     print(f"HOST_TO_CONTAINER {host_to_container}")
     
     return volumes, host_to_container
+
+
+def _named_volume_bindings(
+    data_list: List[Data],
+    *,
+    volume: str,
+    root: Path,
+) -> Tuple[Dict[str, Dict[str, str]], Dict[Path, Path]]:
+    """Mount the pipeline's named volume at ``root`` and keep those paths.
+
+    The worker and a task container both mount this volume at ``root``, so a
+    file written by one task is the same path for the next task.
+    """
+    root_resolved = root.resolve()
+    host_to_container: Dict[Path, Path] = {}
+    for data in data_list:
+        path = Path(data.path)
+        absolute = path if path.is_absolute() else root / path
+        resolved = absolute.resolve()
+        try:
+            resolved.relative_to(root_resolved)
+        except ValueError as exc:
+            raise ValueError(
+                f"Pipeline file {path} is outside the Swarm workspace {root}."
+            ) from exc
+        host_to_container[resolved] = absolute
+    return {volume: {"bind": str(root), "mode": "rw"}}, host_to_container
 
 
 # def remap_data_paths_for_container(data_list: List[Data], host_to_container: Dict[Path, Path]) -> List[Data]:

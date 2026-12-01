@@ -16,6 +16,8 @@ __all__ = [
     "PipelineRun",
     "ResourceLimits",
     "WorkspaceCollisionError",
+    "SwarmExecutor",
+    "SwarmManager",
     "docker_client",
     "execute_jobs",
     "run_docker_task",
@@ -47,4 +49,8 @@ def __getattr__(name: str) -> Any:
         from .local import execute_jobs
 
         return execute_jobs
+    if name in {"SwarmExecutor", "SwarmManager"}:
+        from . import swarm as swarm_execution
+
+        return getattr(swarm_execution, name)
     raise AttributeError(f"module 'kgpipe.execution' has no attribute {name!r}")
