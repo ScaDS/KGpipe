@@ -47,7 +47,54 @@ Each searchable parameter has a domain. The domain is `Parameter.allowed_values`
 
 `enumerate_task_combinations` lists the task orders the layout accepts. A task is used for the current category only when that category is one of its slots and none of its slots are already covered. A task that covers several slots satisfies the later ones. `sample_candidate` draws one accepted order and one value from each domain. The same `random.Random` seed draws the same candidate.
 
-Search strategies stay in `experiments/param-opti`. They call this space through `kgpipe_search.configuration`.
+## Search
+
+`Search` runs those assignments. A pipeline-level domain is one catalog: each value is applied to every task that declares the parameter, and each value gets its own workspace. That replaces a copied catalog per entity threshold.
+
+```python
+from kgpipe import Pipeline, Search
+
+pipeline = Pipeline.from_yaml(
+    "pipeline.conf",
+    "rdf_base",
+    source="data/source.nt",
+    seed="data/seed.nt",
+    result="output/result.nt",
+    data_dir="output",
+)
+
+def score(candidate, outcome):
+    return float(outcome.plan.steps[0].parameters["entity_matching_threshold"])
+
+result = Search(
+    pipeline,
+    parameters={"entity_matching_threshold": [0.5, 0.9, 0.95, 0.99]},
+    objective=score,
+    rank="custom",
+).run()
+print(result.best.parameters, result.best.score, result.report_path)
+```
+
+`strategy` defaults to `exhaustive`, which walks the domain in enumeration order. `random`, `implementation_aware`, `qgns` (restricted neighborhood search), `hnr`, `hnr_2`, and `bayesian` are the other supported strategies. `budget` caps how many assignments run. `seed` is the random seed. `init_budget` and `init_strategy` (`random` or `implementation_aware`) start qgns, hnr, hnr_2, and bayesian. `y` is the number of parameter samples per task combination. `k` and `rho` belong to qgns. HNR and HNR-2 keep exploration at 0. `pool_size` and `beta` belong to the Bayesian step. `rank` is recorded on the report. The number comes from `objective(candidate, outcome)`; higher is better. The paper's ranking names are `default`, `flat_hmean`, and `custom`.
+
+The same call from the command line:
+
+```bash
+kgpipe search pipeline.conf rdf_base \
+  --parameter entity_matching_threshold=0.5,0.9,0.95,0.99 \
+  --objective pkg.score:score \
+  --rank custom \
+  --input data/source.nt --seed data/seed.nt \
+  --result output/result.nt --data-dir output
+```
+
+`--rng-seed` is the search seed. `--seed` is the knowledge graph. `--domain task.parameter=v1,v2` varies one task. `--dry-run` lists the assignments and does not run them. Adaptive strategies list the whole space on a dry run, because the trajectory depends on scores.
+
+Each trial is a normal pipeline attempt. Its report uses `parent_run_id` to point at the search. The search report is `kind: optimization` under `<data-dir>/runs/<attempt-id>/`. It stores the strategy, the budget, the seed, the rank, the history, the best assignment, and the cache flag for each trial. Candidate files live under `<data-dir>/candidates/<config-hash>/`. A second search of the same assignment skips tasks whose outputs are already there.
+
+A `ConfigurationSpace` can be passed instead of `parameters` when the search also changes which task runs. The pipeline still supplies the files.
+
+The LLM proposer is not part of `kgpipe search`. It stays in `experiments/param-opti` and needs `KGPipe_SEARCH_LLM_*`.
 
 ## Legacy search snapshots
 

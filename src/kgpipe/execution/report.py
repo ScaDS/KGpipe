@@ -355,6 +355,15 @@ def render_summary(report: ExecutionReport, *, report_path: Optional[Path] = Non
         lines.append("limits: " + " ".join(parts))
     if report.error:
         lines.append(f"error: {report.error}")
+    if report.kind == "optimization":
+        best = report.effective.get("best")
+        if isinstance(best, dict) and best.get("score") is not None:
+            lines.append(f"best: {best['score']}")
+        elif best:
+            lines.append(f"best: {best}")
+        history = report.effective.get("history")
+        if isinstance(history, list):
+            lines.append(f"trials: {len(history)}")
     result = _result_path(report)
     if result:
         lines.append(f"result: {result}")

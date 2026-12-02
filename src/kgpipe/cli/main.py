@@ -24,6 +24,7 @@ from .task import task_cmd
 from .discover import discover_cmd
 from .eval_new import eval_new_cmd
 from .exec import exec_cmd, plan_cmd, validate_cmd
+from .search import search_cmd
 # from .rank import rank_cmd
 # Initialize Rich console for pretty output
 console = Console()
@@ -87,6 +88,7 @@ cli.add_command(eval_new_cmd)
 cli.add_command(validate_cmd)
 cli.add_command(plan_cmd)
 cli.add_command(exec_cmd)
+cli.add_command(search_cmd)
 # cli.add_command(rank_cmd)
 
 if __name__ == "__main__":

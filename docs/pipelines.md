@@ -235,3 +235,5 @@ print(batch.runs[0].status, batch.runs[0].report_path)
 ```
 
 A search candidate uses the same job. `pipeline_conf_from_candidate` builds the `PipelineConf`, and the job points it at an isolated data directory.
+
+`Search` and `kgpipe search` run a parameter domain this way. One catalog and one `--parameter` domain replace a catalog copy per value. The search report is `kind: optimization`. Each assignment's attempt sets `parent_run_id` to that search. See [Parameters](parameters.md).

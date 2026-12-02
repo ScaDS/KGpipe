@@ -109,7 +109,7 @@ outcome = pipeline.run()
 
 A Python definition and that YAML entry produce the same fingerprint when the task order, step ids, port refs, and parameter values agree. `experiments/examples/src/kgpipe_examples/api_example.py` is the Python form of `experiments/examples/sample.yaml`.
 
-`kgpipe validate`, `kgpipe plan`, and `kgpipe exec` call this API for one catalog entry. See [Pipelines](pipelines.md).
+`kgpipe validate`, `kgpipe plan`, `kgpipe exec`, and `kgpipe search` call this API. `Search` runs a parameter domain for one pipeline and writes the history. See [Parameters](parameters.md) and [Pipelines](pipelines.md).
 
 ## Migration from KgPipe
 
