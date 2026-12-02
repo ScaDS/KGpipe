@@ -1,4 +1,6 @@
-# TODO move and import from odibel
+# On-disk layout for multi-split, multi-source benchmark datasets.
+# ODIBEL writes this layout. KGpipe and KGI-Bench read it with load_dataset.
+# See docs/datasets.md.
 from __future__ import annotations
 
 from pathlib import Path

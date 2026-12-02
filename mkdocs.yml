@@ -37,6 +37,7 @@ nav:
       - Tasks: tasks.md
       - Dependencies and containers: containers.md
       - Pipelines: pipelines.md
+      - Datasets: datasets.md
       - Python API: api.md
       - Configuration: configuration.md
       - Parameters: parameters.md

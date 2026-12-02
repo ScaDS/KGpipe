@@ -116,6 +116,8 @@ make run_docker_small
 
 ## Dataset overview (high level)
 
+The on-disk layout is `kgpipe.datasets.multipart_multisource`. ODIBEL writes it and KGI-Bench reads it through `load_dataset`. See [Datasets](../../docs/datasets.md).
+
 - Dataset release: `https://doi.org/10.5281/zenodo.17246357`
 - Sizes: `small` (100 films), `medium` (1k), `large` (10k)
 - Formats per split: RDF, JSON, TEXT (incremental splits with seed/reference/source)
