@@ -123,3 +123,32 @@ Docker-backed tasks need a local Docker daemon and images that are not part of t
 
 ## Experiments
 - **[moviekg](experiments/moviekg/README.md)** evaluation of pipelines, building a Movie KG from three sources (rdf, json, text).
+
+# Citations
+
+```
+@inproceedings{hofer2026kgpipe,
+  author       = {Marvin Hofer and
+                  Erhard Rahm},
+  title        = {KGpipe: Generation of Pipelines for Data Integration into Knowledge
+                  Graphs},
+  booktitle    = {Proceedings of Workshops at the 52nd International Conference on Very
+                  Large Data Bases, {VLDB} 2026, Boston, MA, USA, August 31 - September
+                  4, 2026},
+  publisher    = {VLDB.org},
+  year         = {2026},
+  url          = {https://vldb.org/2026/Workshops/VLDB-Workshops-2026/QDB/QDB26\_7.pdf},
+  timestamp    = {Thu, 26 Nov 2026 15:20:47 +0100},
+  bibsource    = {dblp computer science bibliography, https://dblp.org}
+}
+```
+
+```
+@inproceedings{hofer2026kgconfiguration,
+  title={Configuration and Optimization of Knowledge Graph Integration Pipelines},
+  author={Hofer, Marvin and Christen, Victor and Rahm, Erhard},
+  booktitle={Proceedings of the 2nd International Workshop on Data Management for Knowledge Graphs},
+  year={2026},
+  organization={CEUR-WS. org}
+}
+```
