@@ -35,20 +35,24 @@ def _make_cache_from_env():
 
     raise ValueError(f"Unknown EMBED_CACHE backend: {spec}")
 
+DEFAULT_EMBEDDER = "sentence-transformer"
+
+
 def get_embedder() -> Embedder:
     global embedder
     if embedder is None:
-        # pick the real embedder first
-        if os.getenv("EMBEDDER") == "openwebui":
+        # pick the real embedder first; sentence-transformer unless EMBEDDER says otherwise
+        name = os.getenv("EMBEDDER") or DEFAULT_EMBEDDER
+        if name == "openwebui":
             import kgpipe.util.embeddings.openwebui_emb as openwebui_emb
             base = openwebui_emb.OpenWebUIEmbedder()
             model_id = getattr(base, "model_id", os.getenv("OPENWEBUI_MODEL", "openwebui-default"))
-        elif os.getenv("EMBEDDER") == "sentence-transformer":
+        elif name == "sentence-transformer":
             import kgpipe.util.embeddings.st_emb as st_emb
             base = st_emb.SentenceTransformerEmbedder()
             model_id = getattr(base, "model_name", os.getenv("ST_MODEL", "st-default"))
         else:
-            raise ValueError(f"Invalid embedder: {os.getenv('EMBEDDER')}")
+            raise ValueError(f"Invalid embedder: {name}")
 
         # wrap with cache if enabled
         if os.getenv("EMBED_CACHE_DISABLE", "0") == "1":
