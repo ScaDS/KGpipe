@@ -19,6 +19,8 @@ def __rdf_to_wide_csv(g: Graph, output_csv_path: str):
     for s, p, o in g:
         key = f"{p}_literal" if isinstance(o, Literal) else f"{p}_uri"
         all_columns.add(key)
+        # plain str keys: with rdflib terms as index, pandas >= 3 builds rows of NaN
+        s = str(s)
 
         if key in data[s]:
             # If already exists, make it a list

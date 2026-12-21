@@ -331,3 +331,28 @@ def test_corenlp_exchange():
 
     # TODO delete output file/dir (requires correct permissions)
     #   we can use another docker call to delete the file/dir
+
+def test_transform2_rdf_to_csv_v2_keeps_the_values(tmp_path):
+    from kgpipe_tasks.transform_interop.transform import transform2_rdf_to_csv_v2
+
+    source = tmp_path / "source.nt"
+    source.write_text(
+        '<http://x/f1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://kg.org/ontology/Film> .\n'
+        '<http://x/f1> <http://www.w3.org/2000/01/rdf-schema#label> "Venus" .\n'
+        '<http://x/f1> <http://kg.org/ontology/runtime> "70" .\n'
+    )
+    out1, out2 = tmp_path / "csv1", tmp_path / "csv2"
+    report = transform2_rdf_to_csv_v2.run(
+        [Data(source, DataFormat.RDF_NTRIPLES), Data(source, DataFormat.RDF_NTRIPLES)],
+        [Data(out1, DataFormat.CSV), Data(out2, DataFormat.CSV)],
+        stable_files_override=True,
+    )
+    assert report.status == "success"
+    with open(out1 / "ontology_Film.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert rows == [{
+        "subject": "http://x/f1",
+        "http://www.w3.org/1999/02/22-rdf-syntax-ns#type_uri": "http://kg.org/ontology/Film",
+        "http://www.w3.org/2000/01/rdf-schema#label_literal": "Venus",
+        "http://kg.org/ontology/runtime_literal": "70",
+    }]
