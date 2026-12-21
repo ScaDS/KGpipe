@@ -43,6 +43,16 @@ FUSION_THRESHOLD_CONFIG = ConfigurationDefinition(
 )
 
 
+def _in_stable_order(graph: Graph):
+    """Triples sorted by their N-Triples form.
+
+    rdflib's memory store yields triples in hash order, which changes with every
+    interpreter (PYTHONHASHSEED). "First value" then picks a different value per run.
+    Sorting makes the choice the same in every run and environment.
+    """
+    return sorted(graph, key=lambda t: (t[0].n3(), t[1].n3(), t[2].n3()))
+
+
 def _threshold(config: Optional[ConfigurationProfile], name: str, default: float) -> float:
     if config is None:
         return default
@@ -89,7 +99,7 @@ def select_first_value(inputs: Dict[str, Data], outputs: Dict[str, Data]):
     selected: List[TrackRecord] = []
     discarded: List[TrackRecord] = []
     
-    for s, p, o in source_graph:
+    for s, p, o in _in_stable_order(source_graph):
         s_can = s
         p_can = p
         o_can = o 
@@ -213,7 +223,7 @@ def fusion_first_value(
     selected: List[TrackRecord] = []
     discarded: List[TrackRecord] = []
 
-    for s, p, o in source_graph:
+    for s, p, o in _in_stable_order(source_graph):
         # Canonicalize
         logger.debug(f"Canonicalizing {s}, {p}, {o}")
         s_can = canonicalize_entity_term(s)
