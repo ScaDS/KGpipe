@@ -2,7 +2,7 @@ import random
 
 from kgpipe_search.configuration import enumerate_valid_task_combinations
 from kgpipe_search.definitions import RDF_PIPELINE_LAYOUT, RDF_SEARCH_SPACE
-from kgpipe_search.evaluation import dummy_evaluate_pipeline
+from kgpipe_search.evaluation import execute_and_dummy_evaluate_pipeline
 from kgpipe_search.search import hnr_search, implementation_aware_search, qgns_search
 from kgpipe_search.strategies.initialization import implementation_aware_initialization
 
@@ -42,7 +42,7 @@ def test_dummy_evaluate_pipeline_qgns_with_implementation_aware_init():
         init_budget=3,
         init_strategy="implementation_aware",
         y=1,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         k=3,
@@ -58,7 +58,7 @@ def test_dummy_evaluate_pipeline_hnr():
         init_budget=4,
         init_strategy="implementation_aware",
         y=1,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         rho=0.2,
@@ -71,7 +71,7 @@ def test_dummy_evaluate_pipeline_implementation_aware_search():
     run = implementation_aware_search(
         budget=10,
         y=1,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         rng=random.Random(5),

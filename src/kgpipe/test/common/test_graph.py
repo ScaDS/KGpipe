@@ -36,6 +36,4 @@ def test_add_implementation_and_find_implemenetation():
     PipeKG.add_implementation(impl)
     found = PipeKG.find_implementation(impl_name)
 
-    assert found is not None
-    assert found.name == impl_name
-    assert found.version == "0.0.1"
+    assert [(item.name, item.version) for item in found] == [(impl_name, "0.0.1")]

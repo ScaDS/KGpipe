@@ -1,10 +1,12 @@
-
 import numpy as np
+import pytest
+
 from kgpipe.evaluation.aspects.func.integration_eval import fuzzy_match, evaluate_reference_triple_alignment_fuzzy
 from kgpipe.common import KG, DataFormat
 from rdflib import Graph
 from kgpipe.util.embeddings.st_emb import get_model
 
+@pytest.mark.ml
 def test_fuzzy_literal_match():
     model = get_model()
 
@@ -15,6 +17,7 @@ def test_fuzzy_literal_match():
     print(fuzzy_match(test_value, reference_values, model, threshold=0.9))
 
 
+@pytest.mark.ml
 def test_alignment_soft():
 
 

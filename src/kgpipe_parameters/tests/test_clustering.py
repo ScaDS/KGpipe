@@ -192,6 +192,7 @@ class TestSimilarity:
 
 
 class TestParameterClusterer:
+    @pytest.mark.ml
     def test_cluster_basic(self, sample_parameters, mock_sentence_model):
         """Clustering should produce at least one cluster."""
         clusterer = ParameterClusterer(distance_threshold=0.8)
@@ -300,6 +301,7 @@ class TestParameterClusterer:
         assert len(rows) == 2
         assert rows[0]["parameter"] == "threshold"
 
+    @pytest.mark.ml
     def test_cluster_from_output_dir(self, tmp_path, mock_sentence_model):
         """Integration test: load → cluster from an output directory."""
         for tool_name, params in [

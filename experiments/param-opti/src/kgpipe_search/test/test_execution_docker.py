@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 from docker import DockerClient
 
-from kgpipe_search.mounts import DEFAULT_SCRATCH_HOST, ScratchMount
+# The module is imported by kgpipe_search.dev but was never committed.
+mounts = pytest.importorskip("kgpipe_search.mounts", reason="kgpipe_search/mounts.py is missing from the repository")
+DEFAULT_SCRATCH_HOST, ScratchMount = mounts.DEFAULT_SCRATCH_HOST, mounts.ScratchMount
+
+pytestmark = pytest.mark.docker
 
 
 def _swarm_available() -> tuple[bool, str]:

@@ -17,9 +17,6 @@ from kgpipe_search.definitions import RDF_PIPELINE_LAYOUT, RDF_SEARCH_SPACE
 KGPIPE_ROOT = Path(__file__).resolve().parents[5]
 FALLBACK_TEST_DATA = KGPIPE_ROOT / "src/kgpipe_tasks/test/test_data/rdf"
 
-tmp_base_dir = Path("data/tmp/rdf_pipelines")
-tmp_base_dir.mkdir(parents=True, exist_ok=True)
-
 SEED_PATH = Path("data/input_final/target_kg/graph.nt")
 SOURCE_PATH = Path("data/input_final/rdf_source/graph.nt")
 ONTOLOGY_PATH = Path("data/input_final/target_kg/ontology.ttl")
@@ -84,8 +81,9 @@ def _run_rdf_pipeline_config(
     return result_path
 
 
+@pytest.mark.docker
 @pytest.mark.parametrize("config_idx", range(len(load_rdf_sampled_pipeline_configs())))
-def test_rdf_pipeline_from_saved_sampled_configs(config_idx):
+def test_rdf_pipeline_from_saved_sampled_configs(config_idx, tmp_path: Path):
     """Runs KGpipe using PipelineConfigs materialized from the JSON fixture."""
     configs = load_rdf_sampled_pipeline_configs()
     assert configs, (
@@ -96,12 +94,14 @@ def test_rdf_pipeline_from_saved_sampled_configs(config_idx):
     pipeline_config = configs[config_idx]
     result_path = _run_rdf_pipeline_config(
         pipeline_config,
-        tmp_dir=tmp_base_dir,
+        tmp_dir=tmp_path,
         run_name=f"saved_sample_config_idx_{config_idx}",
+        result_path=tmp_path / "result.nt",
     )
     assert result_path.exists()
 
 
+@pytest.mark.docker
 def test_sample_save_load_and_run_pipeline_config(tmp_path: Path):
     sampled_config = sample_valid_pipeline_config(
         RDF_SEARCH_SPACE,
@@ -122,10 +122,12 @@ def test_sample_save_load_and_run_pipeline_config(tmp_path: Path):
         loaded_config,
         tmp_dir=tmp_path,
         run_name="sample_save_load_run",
+        result_path=tmp_path / "result.nt",
     )
     assert result_path.exists()
 
 
+@pytest.mark.docker
 def test_sample_and_run_pipeline_config(tmp_path: Path):
     pipeline_config = sample_valid_pipeline_config(
         RDF_SEARCH_SPACE,
@@ -136,5 +138,6 @@ def test_sample_and_run_pipeline_config(tmp_path: Path):
         pipeline_config,
         tmp_dir=tmp_path,
         run_name="sample_and_run",
+        result_path=tmp_path / "result.nt",
     )
     assert result_path.exists()

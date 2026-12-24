@@ -1,3 +1,6 @@
+import atexit
+import shutil
+import tempfile
 from pathlib import Path
 from kgpipe.common import KG
 from kgpipe.common.model.data import DataFormat
@@ -8,10 +11,9 @@ from rdflib import Graph
 import json
 from collections.abc import Mapping, Sequence
 
-tmp_dir = Path("tmp_test_data")
-
-if not tmp_dir.exists():
-    tmp_dir.mkdir(parents=True, exist_ok=True)
+# one scratch directory per test process, so the working tree stays clean
+tmp_dir = Path(tempfile.mkdtemp(prefix="kgpipe_eval_test_"))
+atexit.register(shutil.rmtree, tmp_dir, ignore_errors=True)
 
 
 def get_test_kg(sample_size: int = -1) -> KG:

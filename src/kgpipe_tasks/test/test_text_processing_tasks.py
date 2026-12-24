@@ -10,7 +10,9 @@ import tempfile
 import os
 import json
 
+@pytest.mark.services
 def test_dbpedia_spotlight_ner_nel():
+    """Needs a DBpedia Spotlight server in DBPEDIA_ANNOTATE_URL."""
     text_path = get_test_data_path("text/source.text/The_Hobbit.txt")
 
     output_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
@@ -39,7 +41,9 @@ def test_dbpedia_spotlight_ner_nel():
     # TODO delete output file/dir (requires correct permissions)
     #   we can use another docker call to delete the file/dir
 
+@pytest.mark.services
 def test_falcon_ner_nel_rl():
+    """Needs a Falcon server on localhost:5000."""
     text_path = get_test_data_path("text/source.text/The_Hobbit.txt")
 
     output_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
@@ -68,6 +72,7 @@ def test_falcon_ner_nel_rl():
     # TODO delete output file/dir (requires correct permissions)
     #   we can use another docker call to delete the file/dir
 
+@pytest.mark.docker
 def test_corenlp_openie_extraction():
     text_path = get_test_data_path("text/source.text/The_Hobbit.txt")
 
@@ -96,7 +101,9 @@ def test_corenlp_openie_extraction():
 def test_rebel_extraction():
     pass
 
-def test_label_alias_embedding_rl():
+@pytest.mark.ml
+def test_label_alias_embedding_rl(monkeypatch):
+    monkeypatch.setenv("ONTOLOGY_PATH", str(get_test_data_path("rdf/ontology.ttl")))
 
     te_json_path = get_test_data_path("json/te.json")
 
@@ -113,12 +120,19 @@ def test_label_alias_embedding_rl():
 
     assert report.status == "success"
 
-    assert os.path.getsize(output_file.name) == 769
+    with open(te_json_path) as f:
+        source = json.load(f)
+    with open(output_file.name) as f:
+        linked = json.load(f)
+    os.unlink(output_file.name)
 
-    print(json.dumps(report.__dict__, indent=4, default=str))
-
-    # TODO delete output file/dir (requires correct permissions)
-    #   we can use another docker call to delete the file/dir
+    # The document is kept and gains one predicate link per distinct surface form.
+    # The model picks the property, so only membership in the ontology is checked.
+    assert len(linked["triples"]) == len(source["triples"])
+    surface_forms = {triple["predicate"]["surface_form"] for triple in source["triples"]}
+    assert sorted(link["span"] for link in linked["links"]) == sorted(surface_forms)
+    assert all(link["link_type"] == "predicate" for link in linked["links"])
+    assert all(link["mapping"].startswith("http://example.org/ontology/") for link in linked["links"])
 
 @pytest.mark.skip(reason="Missing Task Definition")
 def test_corenlp_kbp_extraction():

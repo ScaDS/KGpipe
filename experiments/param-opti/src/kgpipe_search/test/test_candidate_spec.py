@@ -30,6 +30,11 @@ from kgpipe_search.configuration import pipeline_config_from_snapshot
 REPO = Path(__file__).resolve().parents[5]
 RESULTS = REPO / "data/kgpipe-experiment-results/parameter_search"
 
+needs_results = pytest.mark.skipif(
+    not RESULTS.is_dir(),
+    reason="Published results not found. Clone Vehnem/kgpipe-experiment-results into data/.",
+)
+
 
 def _sampled_runs(directory: Path) -> list[tuple[Path, Path]]:
     pairs = []
@@ -104,6 +109,7 @@ def _assert_parameter_values(candidate, plan) -> None:
             assert step.parameters[key] == binding.value
 
 
+@needs_results
 @pytest.mark.parametrize("dirname", ["rdf_sampled", "text_sampled"])
 def test_sampled_candidates_round_trip_through_spec(tmp_path: Path, dirname: str):
     directory = RESULTS / dirname
