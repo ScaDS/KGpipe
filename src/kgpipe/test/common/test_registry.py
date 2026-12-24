@@ -19,7 +19,8 @@ def dummy_kg_task(i: dict[str, Data], o: dict[str, Data]):
     print(f"Processing {i['in'].path} to {o['out'].path}")
 
 
-def test_registry_task():
+def test_registry_task(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # running a task writes logs/ next to its output
     task_1: KgTask = Registry.get("task","dummy_kg_task")
     report = task_1.run(
         inputs=[Data(path=Path("in"), format=DataFormat.ANY)], 
