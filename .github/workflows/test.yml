@@ -1,0 +1,94 @@
+name: test
+
+# Regression tests. Installation of the core and ML extras is checked by
+# install.yml. See docs/testing.md.
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      integration:
+        description: Also run the Docker smoke tests and the ML tests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install from the lockfile
+        run: uv sync --locked --extra dev
+
+      - name: Collect tests
+        run: uv run --no-sync pytest --collect-only -q
+
+      # Includes the CLI contract, the end-to-end smoke pipeline, search
+      # (configuration optimization) and MovieKG reference pipeline planning.
+      - name: Core regression tests
+        run: uv run --no-sync pytest --cov --cov-report=term:skip-covered -rs
+
+      - name: Coverage summary
+        run: |
+          {
+            echo "### Coverage"
+            uv run --no-sync coverage report --format=total | sed 's/^/Total: /;s/$/ %/'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The documented example, run as a user would, without the test setup.
+      - name: CLI smoke pipeline
+        env:
+          ONTOLOGY_PATH: experiments/examples/data/smoke/ontology.ttl
+        run: |
+          uv run --no-sync kgpipe --version
+          uv run --no-sync kgpipe exec experiments/examples/smoke.yaml \
+            --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py
+
+  docker:
+    if: github.event_name == 'workflow_dispatch' && inputs.integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # Only the public-image smoke tests; the tool images are not built here.
+      - name: Docker smoke tests
+        run: uv run --locked --extra dev pytest -m docker src/kgpipe/test/execution -rs
+
+  ml:
+    if: github.event_name == 'workflow_dispatch' && inputs.integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-suffix: ml
+
+      # Downloads embedding models from Hugging Face.
+      - name: ML tests
+        run: uv run --locked --extra dev --extra ml --extra cpu pytest -m ml -rs

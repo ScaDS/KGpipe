@@ -111,7 +111,6 @@ def test_construct_rdf_from_json2():
     )
 
     assert report.status == "success"
-    assert os.path.getsize(output_file.name) == 3964
 
     with open(os.path.join(json_path, "dbp-movie_depth=1.json"), encoding="utf-8") as f:
         input_json = json.load(f)
@@ -120,7 +119,9 @@ def test_construct_rdf_from_json2():
         content = f.read()
         print(content)
 
-    assert len(content.strip().splitlines()) == 32
+    # type materialisation is off in construct_rdf_from_json2; a later step infers types
+    assert len(content.strip().splitlines()) == 30
+    assert "rdf-syntax-ns#type" not in content
 
     assert f"\"{input_json['runtime']}\"" in content
 

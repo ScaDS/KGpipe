@@ -1,0 +1,27 @@
+# Smallest pipeline that runs real tasks: no Docker, services or ML models.
+# Tasks: src/kgpipe_examples/smoke_tasks.py (matching) and the built-in
+# fusion_first_value. Fusion reads the ontology from ONTOLOGY_PATH.
+#
+# From the repository root:
+#   ONTOLOGY_PATH=experiments/examples/data/smoke/ontology.ttl \
+#     uv run kgpipe exec experiments/examples/smoke.yaml \
+#     --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py
+schema: kgpipe.pipeline/v1
+
+defaults:
+  data_dir: ./output/smoke
+  source: ./data/smoke/source.nt
+  seed: ./data/smoke/seed.nt
+  result: ./output/smoke/result.nt
+
+smoke:
+    description: "Match source entities to the seed KG by label, then fuse them"
+    connect: auto
+    inputs:
+        source: {role: source, format: nt}
+        seed: {role: seed, format: nt}
+    output:
+        result: {role: result, format: nt}
+    tasks:
+        - smoke_label_match
+        - fusion_first_value

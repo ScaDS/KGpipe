@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from kgpipe_eval.utils.alignment_utils import EntityAlignmentConfig
 from kgpipe_eval.metrics.entity_alignment import EntityAlignmentMetric
 from kgpipe_eval.metrics.triple_alignment import TripleAlignmentMetric, TripleAlignmentConfig
@@ -8,6 +10,7 @@ from kgpipe_eval.utils.kg_utils import KgManager
 from kgpipe_eval.api import MetricResult
 
 
+@pytest.mark.ml
 def test_align_entities_by_label_embedding():
     config = EntityAlignmentConfig(
         method="label_embedding",
@@ -20,6 +23,7 @@ def test_align_entities_by_label_embedding():
     metric_result : MetricResult = EntityAlignmentMetric().compute(tg, config)
     print(render_metric_result(metric_result))
 
+@pytest.mark.ml
 def test_align_entities_by_label_embedding_and_type():
     config = EntityAlignmentConfig(
         method="label_embedding_and_type",
@@ -32,6 +36,7 @@ def test_align_entities_by_label_embedding_and_type():
     metric_result : MetricResult = EntityAlignmentMetric().compute(tg, config)
     print(render_metric_result(metric_result))
 
+@pytest.mark.ml
 def test_align_entities_by_label_embedding_and_type_ref_kg():
     config = EntityAlignmentConfig(
         method="label_embedding",
@@ -44,6 +49,7 @@ def test_align_entities_by_label_embedding_and_type_ref_kg():
     metric_result : MetricResult = EntityAlignmentMetric().compute(tg, config)
     print(render_metric_result(metric_result))
 
+@pytest.mark.ml
 def test_align_triples_by_value_embedding():
     config = TripleAlignmentConfig(
         reference_kg=get_reference_kg(),

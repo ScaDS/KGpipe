@@ -2,9 +2,7 @@ from kgpipe_eval.utils.kg_utils import KgManager
 from kgpipe_eval.test.utils import get_test_kg, get_reference_kg
 from pathlib import Path
 
-tmp_dir = Path("tmp_test_data")
-
-def test_substract_kg():
+def test_substract_kg(tmp_path: Path):
     # TODO test can be improved / cleaned up
     kg = get_test_kg()
     kg_graph = KgManager.load_kg(kg)
@@ -14,7 +12,7 @@ def test_substract_kg():
     with open(kg_path, "r") as f:
         triples = f.readlines()
     sample_triples = triples[:10]
-    other_kg_path = tmp_dir / "other_kg.nt"
+    other_kg_path = tmp_path / "other_kg.nt"
     with open(other_kg_path, "w") as f:
         f.write("\n".join(sample_triples))
     other_kg_graph = KgManager.load_kg(other_kg_path)

@@ -1,0 +1,6 @@
+<http://example.org/person/lovelace> <http://www.w3.org/2000/01/rdf-schema#label> "ada lovelace" .
+<http://example.org/person/lovelace> <http://kg.org/ontology/birthYear> "1816"^^<http://www.w3.org/2001/XMLSchema#gYear> .
+<http://example.org/person/babbage> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://kg.org/ontology/Person> .
+<http://example.org/person/babbage> <http://www.w3.org/2000/01/rdf-schema#label> "Charles Babbage" .
+<http://example.org/person/babbage> <http://kg.org/ontology/collaboratedWith> <http://example.org/person/lovelace> .
+<http://example.org/person/babbage> <http://example.org/shoeSize> "44" .

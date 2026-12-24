@@ -120,6 +120,7 @@ def sample_clustering_result() -> ClusteringResult:
 class TestParameterVisualizer:
     """Tests for ParameterVisualizer."""
 
+    @pytest.mark.ml
     def test_generate_all_creates_files(self, sample_clustering_result, tmp_path):
         viz = ParameterVisualizer(sample_clustering_result, tmp_path)
         paths = viz.generate_all()
@@ -140,6 +141,7 @@ class TestParameterVisualizer:
         assert path.exists()
         assert path.name == "_viz_tool_heatmap.png"
 
+    @pytest.mark.ml
     def test_plot_embedding_scatter(self, sample_clustering_result, tmp_path):
         viz = ParameterVisualizer(sample_clustering_result, tmp_path)
         path = viz.plot_embedding_scatter()
@@ -165,6 +167,7 @@ class TestParameterVisualizer:
         viz = ParameterVisualizer.from_clusters_json(json_path)
         assert viz.result.n_clusters == 3
 
+    @pytest.mark.ml
     def test_scatter_too_few_points(self, tmp_path):
         """Scatter plot gracefully handles < 3 embedded parameters."""
         m = _make_param("x", "t", embedding=_random_embedding())

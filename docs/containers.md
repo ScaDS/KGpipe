@@ -55,4 +55,4 @@ Experiments under `experiments/` may reference further images. Those are outside
 | `kgtool/rebel:latest` | `rebel_extraction` in `kgpipe_tasks/text_processing/text_extraction/rebel_extraction.py` | Build or load locally. Not published with KGpipe. |
 <!-- container-inventory:end -->
 
-A public-image smoke test (`pytest -m docker`) checks that `docker_client` can start a container and read a bind-mounted file. It pulls `alpine:3.20` and skips when no daemon is reachable. It does not run PARIS or the other tool images.
+A public-image smoke test (`pytest -m docker src/kgpipe/test/execution`) checks that `docker_client` can start a container and read a bind-mounted file. It pulls `alpine:3.20` and skips when no daemon is reachable. It does not run PARIS or the other tool images.

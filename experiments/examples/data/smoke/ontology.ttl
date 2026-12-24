@@ -1,0 +1,17 @@
+@prefix kgo: <http://kg.org/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kgo:Person a owl:Class ; rdfs:label "Person" .
+
+# Functional: fusion keeps at most one value per entity.
+kgo:birthYear a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "birth year" ;
+    rdfs:domain kgo:Person ;
+    rdfs:range xsd:gYear .
+
+kgo:collaboratedWith a owl:ObjectProperty ;
+    rdfs:label "collaborated with" ;
+    rdfs:domain kgo:Person ;
+    rdfs:range kgo:Person .

@@ -1,0 +1,3 @@
+<http://kg.org/resource/ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://kg.org/ontology/Person> .
+<http://kg.org/resource/ada> <http://www.w3.org/2000/01/rdf-schema#label> "Ada Lovelace" .
+<http://kg.org/resource/ada> <http://kg.org/ontology/birthYear> "1815"^^<http://www.w3.org/2001/XMLSchema#gYear> .

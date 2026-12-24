@@ -103,8 +103,10 @@ def __rdf_to_wide_csv_v2(rdf_file_path: str, output_csv_path: str):
     category=["Transform"]
 )
 def transform2_rdf_to_csv(inputs: Dict[str, Data], outputs: Dict[str, Data]):
-    __rdf_to_wide_csv(str(inputs["rdf1"].path), str(outputs["csv1"].path))
-    __rdf_to_wide_csv(str(inputs["rdf2"].path), str(outputs["csv2"].path))
+    for port, csv_port in (("rdf1", "csv1"), ("rdf2", "csv2")):
+        g = Graph()
+        g.parse(str(inputs[port].path))
+        __rdf_to_wide_csv(g, str(outputs[csv_port].path))
 
 @Registry.task(
     input_spec={"rdf": DataFormat.RDF_NTRIPLES},

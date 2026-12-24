@@ -6,6 +6,8 @@ import json
 import random
 from pathlib import Path
 
+import pytest
+
 from kgpipe.generation.space import ConfigurationSpace, legacy_config_hash, legacy_snapshot_key, reject_task_combination
 from kgpipe_search.configuration import (
     pipeline_config_from_snapshot,
@@ -25,6 +27,11 @@ REPO = Path(__file__).resolve().parents[5]
 RESULTS = REPO / "data/kgpipe-experiment-results/parameter_search"
 DIRECTORIES = ("rdf_sampled", "text_sampled", "rdf", "text")
 
+needs_results = pytest.mark.skipif(
+    not RESULTS.is_dir(),
+    reason="Published results not found. Clone Vehnem/kgpipe-experiment-results into data/.",
+)
+
 
 def _config_files(directory: Path) -> list[Path]:
     """Published config snapshots are ``{sha256}.json``. ``results.json`` is the run index."""
@@ -37,6 +44,7 @@ def _config_files(directory: Path) -> list[Path]:
     return files
 
 
+@needs_results
 def test_published_snapshots_keep_their_hash_and_round_trip():
     for dirname in DIRECTORIES:
         directory = RESULTS / dirname

@@ -2,7 +2,7 @@ import random
 
 from kgpipe_search.configuration import print_pipeline_config_short
 from kgpipe_search.definitions import RDF_PIPELINE_LAYOUT, RDF_SEARCH_SPACE, PipelineConfig
-from kgpipe_search.evaluation import dummy_evaluate_pipeline
+from kgpipe_search.evaluation import execute_and_dummy_evaluate_pipeline
 from kgpipe_search.search import (
     SearchRun,
     bayesian_optimization,
@@ -75,7 +75,7 @@ def _assert_valid_search_run(run: SearchRun) -> None:
 def test_dummy_evaluate_pipeline_random_search_strategy():
     run = random_search(
         budget=10,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         rng=random.Random(0),
@@ -87,7 +87,7 @@ def test_dummy_evaluate_pipeline_random_search_strategy():
 def test_dummy_evaluate_pipeline_neighborhood_search_strategy():
     run = neighborhood_optimization(
         budget=10,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         k=3,
@@ -101,7 +101,7 @@ def test_dummy_evaluate_pipeline_neighborhood_search_strategy():
 def test_dummy_evaluate_pipeline_bayesian_search_strategy():
     run = bayesian_optimization(
         budget=10,
-        evaluate_fn=dummy_evaluate_pipeline,
+        evaluate_fn=execute_and_dummy_evaluate_pipeline,
         search_space=RDF_SEARCH_SPACE,
         pipeline_layout=RDF_PIPELINE_LAYOUT,
         init_random=3,

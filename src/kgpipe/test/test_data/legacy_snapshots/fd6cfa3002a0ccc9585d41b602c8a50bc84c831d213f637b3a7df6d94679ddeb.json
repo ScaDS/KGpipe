@@ -1,0 +1,35 @@
+{
+  "profiles": {
+    "relation_linker_label_alias_embedding_transformer": {
+      "bindings": [
+        {
+          "parameter": "model_name",
+          "value": "intfloat/e5-base-v2"
+        },
+        {
+          "parameter": "similarity_threshold",
+          "value": 0.6
+        }
+      ],
+      "profile_name": "relation_linker_label_alias_embedding_transformer_model_name=intfloat/e5-base-v2,similarity_threshold=0.6"
+    },
+    "spotlight_entity_linking": {
+      "bindings": [
+        {
+          "parameter": "similarity_threshold",
+          "value": 0.7
+        }
+      ],
+      "profile_name": "spotlight_entity_linking_similarity_threshold=0.7"
+    }
+  },
+  "task_keys": [
+    "genie_text_extraction_task",
+    "spotlight_entity_linking_task",
+    "aggregate_entity_linking_task",
+    "relation_linker_label_alias_embedding_transformer_task",
+    "aggregate_relation_linking_task",
+    "generate_rdf_from_text_results_task",
+    "select_first_value_task"
+  ]
+}

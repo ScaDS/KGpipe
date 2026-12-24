@@ -1,0 +1,21 @@
+{
+  "profiles": {
+    "paris_graph_alignment_task": {
+      "bindings": [
+        {
+          "parameter": "entity_matching_threshold",
+          "value": 0.9
+        },
+        {
+          "parameter": "relation_matching_threshold",
+          "value": 0.7
+        }
+      ],
+      "profile_name": "paris_graph_alignment_task_entity_matching_threshold=0.9,relation_matching_threshold=0.7"
+    }
+  },
+  "task_keys": [
+    "paris_graph_alignment_task",
+    "fusion_first_value_task"
+  ]
+}

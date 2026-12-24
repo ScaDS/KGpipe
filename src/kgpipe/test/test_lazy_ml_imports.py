@@ -34,7 +34,14 @@ def test_no_top_level_ml_imports_in_src() -> None:
 
 def test_embeddings_import_does_not_load_ml_dependencies(monkeypatch) -> None:
     """Importing kgpipe.util.embeddings and st_emb should not require torch or sentence_transformers."""
-    for pkg in (*ML_PACKAGES, "kgpipe.util.embeddings", "kgpipe.util.embeddings.st_emb"):
+    # Import both fresh. Importing also rebinds the attribute on the parent
+    # package, so restore that too, or later tests see two copies of the classes.
+    for name in ("kgpipe.util.embeddings.st_emb", "kgpipe.util.embeddings"):
+        importlib.import_module(name)
+        parent, _, child = name.rpartition(".")
+        monkeypatch.delattr(sys.modules[parent], child)
+        monkeypatch.delitem(sys.modules, name)
+    for pkg in ML_PACKAGES:
         monkeypatch.delitem(sys.modules, pkg, raising=False)
     for pkg in ML_PACKAGES:
         monkeypatch.setitem(sys.modules, pkg, None)
