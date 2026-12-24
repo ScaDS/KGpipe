@@ -108,13 +108,21 @@ kgpipe = ["*.yaml", "*.yml"]
 kgpipe = "kgpipe.cli.main:cli"
 
 [tool.pytest.ini_options]
+# `pytest` runs the core regression suite. Integration tests are selected with
+# `-m`, research experiments by path. See docs/testing.md.
+testpaths = ["src", "experiments/examples/src"]
+addopts = "--strict-markers -m 'not docker and not ml and not services and not llm'"
 markers = [
-    "docker: requires a local Docker daemon and pulls alpine:3.20",
+    "docker: needs a Docker daemon and pulls images",
+    "ml: needs the ml extra and may download models",
+    "services: needs an external or self-hosted service, or a download",
+    "llm: sends requests to an LLM endpoint",
 ]
 
 [tool.coverage.run]
-source = ["src/kgpipe"]
+source = ["src"]
 omit = [
+    "*/test/*",
     "*/tests/*",
     "*/test_*",
     "*/__pycache__/*",
