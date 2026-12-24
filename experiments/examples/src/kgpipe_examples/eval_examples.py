@@ -26,8 +26,6 @@ from kgpipe.common.model.default_catalog import BasicDataFormats
 from typing import List
 from pathlib import Path
 
-from kgpipe.common.graph import mapper
-
 TEST_NTRIPLES = """
 <http://example.org/bookstore/itemA> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/bookstore/Book> .
 <http://example.org/bookstore/itemA> <http://www.w3.org/2000/01/rdf-schema#label> "itemA" .
@@ -81,8 +79,5 @@ def eval_example(tmp_path: Path):
     #     kg, metrics=semantic_metrics, config=semantic_config)
     # reference_results = reference_evaluator.evaluate(
     #     kg, metrics=reference_metrics, config=reference_config)
-
-    for metric in statistical_results.metrics:
-        mapper.metric_run_to_entity(metric)
 
     return statistical_results #, semantic_results, reference_results

@@ -37,11 +37,10 @@ class EvaluationReport:
                 "path": str(self.kg.path),
                 "format": self.kg.format.value
             },
-            "reference_kg": {
-                "name": self.reference_kg.name,
-                "path": str(self.reference_kg.path),
-                "format": self.reference_kg.format.value
-            } if self.reference_kg else None,
+            "references": {
+                key: {"path": str(data.path), "format": data.format.value}
+                for key, data in self.references.items()
+            },
             "overall_score": self.overall_score,
             "aspect_results": [
                 {
@@ -67,7 +66,11 @@ class EvaluationReport:
     def to_json(self, filepath: Optional[Path] = None) -> str:
         """Export report to JSON format."""
         report_dict = self.to_dict()
-        json_str = json.dumps(report_dict, indent=2)
+        # Metric details may hold sets (e.g. the classes a KG does not use).
+        json_str = json.dumps(
+            report_dict, indent=2,
+            default=lambda value: sorted(map(str, value)) if isinstance(value, set) else str(value),
+        )
         
         if filepath:
             with open(filepath, 'w') as f:
@@ -85,9 +88,9 @@ class EvaluationReport:
             ""
         ]
         
-        if self.reference_kg:
+        for key, data in self.references.items():
             lines.extend([
-                f"**Reference KG:** {self.reference_kg.name}",
+                f"**Reference ({key}):** {data.path}",
                 ""
             ])
         

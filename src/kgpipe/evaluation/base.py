@@ -81,11 +81,12 @@ class AspectResult:
 class MetricResult:
     """Result of computing a single metric."""
     name: str
-    metric: "Metric"
     value: float
     normalized_score: float  # 0.0-1.0 range
     aspect: EvaluationAspect
-    kg: KG
+    # Filled in by ``Metric.compute`` when the metric does not set them.
+    metric: Optional["Metric"] = None
+    kg: Optional[KG] = None
     started_at: float = field(default_factory=time.time)
     ended_at: float = field(default_factory=time.time)
     details: Dict[str, Any] = field(default_factory=dict)
@@ -144,6 +145,9 @@ def track_metric_compute(func):
 
         try:
             result = func(self, *args, **kwargs)  # <-- actually call it
+            if isinstance(result, MetricResult):
+                result.metric = result.metric or self
+                result.kg = result.kg or kg
             result.input = str(kg.path)
             save_metric_run(result)
             return result

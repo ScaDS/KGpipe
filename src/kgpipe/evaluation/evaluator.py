@@ -78,7 +78,10 @@ class Evaluator:
                 config_type = get_aspect_config_type(aspect)
 
                 # TODO if metric empty for aspect, use default config
-                kwargs['config'] = read_metric_config_yaml(self.config.metric_config_path, config_type)
+                if self.config.metric_config_path is None:
+                    kwargs['config'] = config_type(name="default")
+                else:
+                    kwargs['config'] = read_metric_config_yaml(self.config.metric_config_path, config_type)
 
                 try:
                     aspect_result = evaluator.evaluate(kg, **kwargs)
