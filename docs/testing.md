@@ -143,8 +143,5 @@ the Python API and the CLI, including failing runs.
   a module that moved to KGI-Bench and does not run.
 - `experiments/param-opti/.../test_execution_docker.py` is skipped because
   `kgpipe_search/mounts.py` was never committed.
-- Importing KGpipe with the `memory://` system graph prints
-  `Error creating system graph: Unsupported schema: memory` to stderr before
-  falling back to the in-memory backend. It is harmless.
 - `range` and `domain` metrics report violations only for classes declared
   disjoint; the tests reflect that behaviour.

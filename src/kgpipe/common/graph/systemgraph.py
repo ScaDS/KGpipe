@@ -36,24 +36,39 @@ from kgpipe.common.util import encode_string
 if TYPE_CHECKING:
     from kgpipe.common.models import KgTask, KgTaskReport
 
-config = load_config()
-scheme, rest = config.SYS_KG_URL.split("://")
+def _system_graph_backend(url: str):
+    """Backend for ``SYS_KG_URL``: ``memory://`` or ``sparql://host/path``.
 
-backend = RDFLibBackend()
-model = RDFBaseModel()
-
-try:
-    if scheme == "sparql":
-        backend = RDFSparqlBackend(
-            endpoint=f"http://{rest}", 
-            update_endpoint=f"http://{rest}",
-            default_graph="http://github.com/ScaDS/kgpipe/", 
-            auth=SparqlAuth(username=config.SYS_KG_USR, password=config.SYS_KG_PSW))
+    Anything else, or a SPARQL backend that cannot be set up, is reported on
+    stderr and the in-memory backend is used.
+    """
+    scheme, separator, rest = url.partition("://")
+    if separator and scheme == "memory":
+        return RDFLibBackend()
+    if separator and scheme == "sparql":
+        try:
+            return RDFSparqlBackend(
+                endpoint=f"http://{rest}",
+                update_endpoint=f"http://{rest}",
+                default_graph="http://github.com/ScaDS/kgpipe/",
+                auth=SparqlAuth(username=config.SYS_KG_USR, password=config.SYS_KG_PSW))
+        except Exception as e:
+            print(f"Error creating system graph: {e}", file=sys.stderr)
     else:
-        raise ValueError(f"Unsupported schema: {scheme}")
-except Exception as e:
-    print(f"Error creating system graph: {e}", file=sys.stderr)
+        # The URL itself is not echoed: it may carry credentials.
+        kind = f"scheme {scheme!r}" if separator else "value without a scheme"
+        print(
+            f"Unsupported system graph URL ({kind}) in SYS_KG_URL. "
+            "Use memory:// or sparql://host/path.",
+            file=sys.stderr,
+        )
     print("Using RDFLib memory backend for system graph", file=sys.stderr)
+    return RDFLibBackend()
+
+
+config = load_config()
+backend = _system_graph_backend(config.SYS_KG_URL)
+model = RDFBaseModel()
 
 SYS_KG: KnowledgeGraph = KnowledgeGraph(model=model, backend=backend)
 

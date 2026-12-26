@@ -16,7 +16,7 @@ TARGET_RESOURCE_NAMESPACE: "http://kg.org/resource/"
 TARGET_ONTOLOGY_NAMESPACE: "http://kg.org/ontology/"
 ```
 
-`SYS_KG_URL` is `memory://`, a SQLite path, or a SPARQL endpoint. It is loaded when the framework starts:
+`SYS_KG_URL` is `memory://` (the default, nothing is persisted) or `sparql://host/path` for a SPARQL endpoint reached over HTTP. Any other value is reported on stderr and the in-memory graph is used. It can also be set as `KGPIPE_SYS_KG_URL`, and is loaded when the framework starts:
 
 ```python
 from kgpipe.common.config import load_config
