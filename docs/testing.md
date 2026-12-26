@@ -110,8 +110,7 @@ execute them or check benchmark results.
 a label matcher followed by `fusion_first_value`.
 
 ```bash
-ONTOLOGY_PATH=experiments/examples/data/smoke/ontology.ttl \
-  uv run kgpipe exec experiments/examples/smoke.yaml \
+uv run kgpipe exec experiments/examples/smoke.yaml \
   --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py
 ```
 

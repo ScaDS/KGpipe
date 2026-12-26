@@ -28,6 +28,7 @@ from kgpipe.generation.spec import (
 )
 # from .kg import KG
 from kgpipe.common.annotations import kg_class
+from kgpipe.common.ontology import ontology_environment
 from kgpipe.common.graph.systemgraph import PipeKG
 
 
@@ -159,6 +160,8 @@ class KgPipe:
     config_catalog: Dict[str, ConfigurationProfile] = field(default_factory=dict)
     input_decls: Dict[str, PipelinePortDecl] = field(default_factory=dict)
     output_decls: Dict[str, PipelinePortDecl] = field(default_factory=dict)
+    ontology_path: Optional[str] = None
+    """Ontology file for this pipeline. Tasks see it as ``ONTOLOGY_PATH``."""
 
     def __post_init__(self):
         if not self.tasks:
@@ -561,7 +564,20 @@ class KgPipe:
         is omitted, logs go under ``data_dir/logs``. ``on_report`` is called
         after each task, including a task that was interrupted. An interrupt
         keeps the reports collected so far and is re-raised.
+
+        ``ontology_path`` overrides ``ONTOLOGY_PATH`` for the duration of the
+        call.
         """
+        with ontology_environment(self.ontology_path):
+            return self._run_steps(stable_files_override, configCatalog, log_dir, on_report)
+
+    def _run_steps(
+        self,
+        stable_files_override: bool,
+        configCatalog: Optional[Mapping[str, ConfigurationProfile]],
+        log_dir: Optional[Path],
+        on_report: Optional[Callable[[KgTaskReport], None]],
+    ) -> List[KgTaskReport]:
         if not self.plan:
             raise ValueError("Pipeline plan is empty. Call build() first.")
         

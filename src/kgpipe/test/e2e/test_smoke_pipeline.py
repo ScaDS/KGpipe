@@ -21,7 +21,6 @@ from kgpipe.common.discovery import discover_local_modules
 EXAMPLES = Path(__file__).resolve().parents[4] / "experiments" / "examples"
 CATALOG = EXAMPLES / "smoke.yaml"
 TASKS = EXAMPLES / "src" / "kgpipe_examples" / "smoke_tasks.py"
-ONTOLOGY = EXAMPLES / "data" / "smoke" / "ontology.ttl"
 STEPS = ["smoke_label_match", "fusion_first_value"]
 
 KGR = Namespace("http://kg.org/resource/")
@@ -30,10 +29,9 @@ BABBAGE = URIRef("http://example.org/person/babbage")
 
 
 @pytest.fixture(autouse=True)
-def smoke_environment(monkeypatch):
+def smoke_environment():
+    # The catalog names the ontology; no ONTOLOGY_PATH is needed.
     discover_local_modules(TASKS)
-    # Fusion reads the ontology from the environment, not from the catalog.
-    monkeypatch.setenv("ONTOLOGY_PATH", str(ONTOLOGY))
 
 
 def _paths(tmp_path: Path) -> dict[str, Path]:
@@ -154,16 +152,16 @@ def test_python_api_reports_a_failing_task(tmp_path: Path):
     assert "success" not in [task.status for task in report.tasks]
 
 
-def test_cli_exec_fails_with_exit_code_1_and_a_report(tmp_path: Path, monkeypatch):
-    # The first step succeeds; fusion then has no ontology to read.
-    monkeypatch.delenv("ONTOLOGY_PATH")
+def test_cli_exec_fails_with_exit_code_1_and_a_report(tmp_path: Path):
+    # The first step succeeds; fusion then cannot read the ontology.
+    missing = tmp_path / "missing.ttl"
 
-    process = _cli(*_exec_args(tmp_path))
+    process = _cli(*_exec_args(tmp_path, "--ontology", str(missing)))
 
     assert process.returncode == 1, process.stderr
     payload = json.loads(process.stdout)
     assert payload["status"] == "failed"
-    assert "ONTOLOGY_PATH is not set" in process.stdout
+    assert "missing.ttl" in process.stdout
     report = discover_reports(_paths(tmp_path)["data_dir"])[0]
     assert report.status == "failed"
     assert [(task.task, task.status) for task in report.tasks] == [
