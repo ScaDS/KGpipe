@@ -119,6 +119,14 @@ uv pip install ".[ml,cpu]"
 uv pip install ".[ml,cuda]"
 ```
 
+### Plots, parameter analysis, viewer and SHACL
+
+The base install has no plotting or UI packages. Add `analysis` (matplotlib, seaborn, networkx, scikit-learn), `view` (Streamlit app) or `shacl` (pyshacl) when you use them:
+
+```bash
+uv pip install ".[analysis,view]"
+```
+
 Docker-backed tasks need a local Docker daemon and images that are not part of the Python install. The extra matrix and the image list are in [docs/containers.md](docs/containers.md).
 
 ## Development and testing

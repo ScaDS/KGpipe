@@ -22,6 +22,10 @@ Optional extras:
 | `ml` | `transformers`, `sentence-transformers` | combined with `cpu` or `cuda` below |
 | `cpu` | CPU PyTorch wheels from the PyTorch CPU index | `uv sync --locked --no-dev --extra ml --extra cpu` |
 | `cuda` | CUDA PyTorch wheels from the PyTorch CUDA index, including `nvidia-*` | `uv sync --locked --no-dev --extra ml --extra cuda` |
+| `analysis` | matplotlib, seaborn, networkx, scikit-learn for the plot modules and `kgpipe_parameters` | `uv sync --locked --no-dev --extra analysis` |
+| `view` | Streamlit and SPARQLWrapper for `kgpipe_view` | `uv sync --locked --no-dev --extra view` |
+| `shacl` | pyshacl for the SHACL validator | `uv sync --locked --no-dev --extra shacl` |
+| `dev` | test and lint tools, plus `analysis` | `uv sync --locked --extra dev` |
 
 `cpu` and `cuda` conflict. Install one of them. The CUDA extra is large; the install workflow runs it only when requested.
 

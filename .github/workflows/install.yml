@@ -44,7 +44,7 @@ jobs:
 
       - name: Packaging tests
         if: matrix.mode == 'core'
-        run: uv run --locked --no-dev pytest src/kgpipe/test/test_container_images.py src/kgpipe/test/test_lazy_ml_imports.py
+        run: uv run --locked --no-dev --extra dev pytest src/kgpipe/test/test_container_images.py src/kgpipe/test/test_lazy_ml_imports.py src/kgpipe/test/test_dependencies.py
 
   ml-cuda:
     if: github.event_name == 'workflow_dispatch' && inputs.cuda

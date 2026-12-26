@@ -39,6 +39,8 @@ Objective score comes from `--rank-aggregation` (`default` | `flat_hmean` | `cus
 
 ## Quick start
 
+The plot scripts need matplotlib, from the `analysis` extra (`uv sync --locked --extra analysis`; the `dev` extra includes it).
+
 From the **repo root**, with `.venv` and `experiments/param-opti/data` pointing at the bench dataset:
 
 ```bash

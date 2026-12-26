@@ -16,35 +16,44 @@ dependencies = [
     "PyYAML>=6.0",
     "click>=8.0",
     "pandas>=1.5.0",
+    "numpy>=1.23",
     "rich>=13.0.0",
     "pydantic>=2.0.0",
     "rdflib>=6.0.0",
-    "matplotlib>=3.5.0",
-    "networkx>=2.8.0",
     # ML stack (torch/transformers) is intentionally NOT in base deps.
     # Install via `pip/uv pip install ".[ml]"` plus the desired torch index (CPU/CUDA).
     "pulp>=3.3.0",
-    "pytest>=8.4.2",
-    "dotenv>=0.9.9",
-    "seaborn>=0.13.2",
+    "python-dotenv>=1.0",
     "tiktoken>=0.11.0",
     "jsonpath-ng>=1.7.0",
-    "SPARQLWrapper>=2.0.0",
+    "requests>=2.26.0",
     "redis>=7.0.0",
     "kgcore @ git+https://github.com/Vehnem/kgcore.git@62aad8b1937fe613f4b28372d142961fbfe78547",
-    "streamlit-elements>=0.1.0",
-    "uvicorn>=0.41.0",
-    "fastapi>=0.135.1",
     "tqdm>=4.67.1",
     "scipy>=1.16.2",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-mock", "pytest-cov", "ruff", "black"]
+dev = ["pytest>=8.4.2", "pytest-mock", "pytest-cov", "ruff", "black", "KGpipe[analysis]"]
 docs = [
     "mkdocs-material",
     "mkdocstrings[python]",
 ]
+# Plots and parameter analysis: kgpipe.evaluation.plot, kgpipe.generation.plot
+# and kgpipe_parameters.
+analysis = [
+    "matplotlib>=3.5.0",
+    "seaborn>=0.13.2",
+    "networkx>=2.8.0",
+    "scikit-learn>=1.3",
+]
+# The Streamlit app in kgpipe_view.
+view = [
+    "streamlit>=1.4.0",
+    "SPARQLWrapper>=2.0.0",
+]
+# kgpipe.evaluation.aspects.func.validator_shacl
+shacl = ["pyshacl>=0.25"]
 cpu = [
     "torch",
     "torchvision",

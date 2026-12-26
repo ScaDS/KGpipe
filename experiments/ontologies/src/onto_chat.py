@@ -1,7 +1,7 @@
 """Streamlit ontology chat prototype.
 
 Run:
-    uv run streamlit run experiments/ontologies/src/onto_chat.py
+    uv run --extra view streamlit run experiments/ontologies/src/onto_chat.py
 """
 
 from __future__ import annotations
