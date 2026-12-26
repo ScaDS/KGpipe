@@ -125,7 +125,6 @@ uv pip install ".[ml,cuda]"
 | --- | --- |
 | `view` | the KGpipe View app (`src/kgpipe_view`) |
 | `analysis` | plots, parameter analysis (`kgpipe_parameters`) and exact JSON sampling |
-| `redis` | an embedding cache on Redis (`EMBED_CACHE=redis://...`) |
 
 ```bash
 uv pip install ".[view,analysis]"

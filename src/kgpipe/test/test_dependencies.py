@@ -25,7 +25,6 @@ DISTRIBUTIONS = {
 OPTIONAL_MODULES = {
     "kgpipe/evaluation/plot.py": "analysis",
     "kgpipe/generation/plot.py": "analysis",
-    "kgpipe/util/embeddings/chache_redis.py": "redis",
     "kgpipe_parameters/visualization/": "analysis",
     "kgpipe_view/": "view",
 }
@@ -110,7 +109,7 @@ WITHOUT_EXTRAS = """
 import sys
 
 BLOCKED = {
-    "SPARQLWrapper", "matplotlib", "networkx", "pulp", "redis", "seaborn", "sklearn",
+    "SPARQLWrapper", "matplotlib", "networkx", "pulp", "seaborn", "sklearn",
     "streamlit", "sentence_transformers", "torch", "transformers",
 }
 

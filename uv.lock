@@ -835,6 +835,7 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "rdflib" },
+    { name = "redis" },
     { name = "requests" },
     { name = "rich" },
     { name = "scipy" },
@@ -883,9 +884,6 @@ ml = [
     { name = "sentence-transformers" },
     { name = "transformers" },
 ]
-redis = [
-    { name = "redis" },
-]
 view = [
     { name = "sparqlwrapper" },
     { name = "streamlit" },
@@ -913,7 +911,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rdflib", specifier = ">=6.0.0" },
-    { name = "redis", marker = "extra == 'redis'", specifier = ">=7.0.0" },
+    { name = "redis", specifier = ">=7.0.0" },
     { name = "requests", specifier = ">=2.31" },
     { name = "rich", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'" },
@@ -933,7 +931,7 @@ requires-dist = [
     { name = "tqdm", specifier = ">=4.67.1" },
     { name = "transformers", marker = "extra == 'ml'", specifier = ">=4.50.0" },
 ]
-provides-extras = ["dev", "docs", "view", "analysis", "redis", "cpu", "cuda", "ml"]
+provides-extras = ["dev", "docs", "view", "analysis", "cpu", "cuda", "ml"]
 
 [[package]]
 name = "kiwisolver"
