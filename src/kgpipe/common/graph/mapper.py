@@ -142,8 +142,8 @@ def sync_task_to_systemgraph(task: "KgTask") -> ImplementationEntityId:
         return cached
 
     if PipeKG.has_implementation(task.name):
-        impl_id = ImplementationEntityId(config.PIPEKG_PREFIX + encode_string(task.name))
         existing = PipeKG.find_implementation(task.name)
+        impl_id = ImplementationEntityId(existing[0].uri)
         if existing:
             from kgpipe.common.graph.systemgraph import SYS_KG
             from kgpipe.common.graph.definitions import KGPIPE_NS

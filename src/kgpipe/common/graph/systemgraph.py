@@ -72,6 +72,46 @@ model = RDFBaseModel()
 
 SYS_KG: KnowledgeGraph = KnowledgeGraph(model=model, backend=backend)
 
+def _types_of(entity_id: str) -> List[str]:
+    entity = SYS_KG.read_entity(entity_id)
+    return [] if entity is None else [str(label) for label in entity.labels]
+
+
+@functools.lru_cache(maxsize=None)
+def _catalog_category_keys() -> frozenset:
+    # Imported here: the model package imports this module.
+    from kgpipe.common.model.default_catalog import BasicTaskCategoryCatalog, TaskCategory
+
+    return frozenset(
+        encode_string(value.name)
+        for value in vars(BasicTaskCategoryCatalog).values()
+        if isinstance(value, TaskCategory)
+    )
+
+
+# Task categories and implementations are named independently but share the
+# resource namespace, and ids ignore case: the task ``exchange`` would be the
+# same node as the category ``Exchange``. Only the one that would collide gets a
+# qualified id; every other id is ``resource/<name>``.
+
+
+def _category_id(name: str) -> TaskEntityId:
+    key = encode_string(name)
+    types = _types_of(config.PIPEKG_PREFIX + key)
+    if str(KGPIPE_NS.Implementation) in types and str(KGPIPE_NS.Task) not in types:
+        key = "task/" + key
+    return TaskEntityId(config.PIPEKG_PREFIX + key)
+
+
+def _implementation_id(name: str) -> ImplementationEntityId:
+    key = encode_string(name)
+    # A catalog category is reserved before it is in the graph, so the id of
+    # such an implementation does not depend on the order of registration.
+    if key in _catalog_category_keys() or str(KGPIPE_NS.Task) in _types_of(config.PIPEKG_PREFIX + key):
+        key = "implementation/" + key
+    return ImplementationEntityId(config.PIPEKG_PREFIX + key)
+
+
 class PipeKG:
     """
     PipeKG is the system graph for the KGpipe framework. 
@@ -84,7 +124,7 @@ class PipeKG:
     @staticmethod
     @functools.lru_cache
     def add_task(task: TaskEntity) -> TaskEntityId:
-        entity_id = config.PIPEKG_PREFIX + encode_string(task.name)
+        entity_id = _category_id(task.name)
         SYS_KG.create_entity(
             id=entity_id,
             types=[KGPIPE_NS.Task],
@@ -115,7 +155,7 @@ class PipeKG:
     
     @staticmethod
     def add_implementation(implementation: ImplementationEntity):
-        entity_id = config.PIPEKG_PREFIX + encode_string(implementation.name)
+        entity_id = _implementation_id(implementation.name)
         properties = {
             KGPIPE_NS.name: implementation.name,
             KGPIPE_NS.version: implementation.version,

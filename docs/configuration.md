@@ -25,6 +25,8 @@ config = load_config()
 print(config.SYS_KG_URL)
 ```
 
+In the system graph, implementations and task categories are identified as `.../resource/<name>`, ignoring case. A task named like a category, such as `exchange` and `Exchange`, is `.../resource/implementation/<name>` instead. A custom category registered after a task of the same name is `.../resource/task/<name>`.
+
 ## Pipeline specification
 
 A catalog is `kgpipe.pipeline/v1` YAML. See [Pipelines](pipelines.md) for the schema, relative paths, `${VAR}` interpolation, backend options, and how `build()` connects ports. `Pipeline.from_yaml()` plans and runs an entry; `Pipeline.validate()` stops after the plan. The same typed configuration can be built in Python. See [Python API](api.md).

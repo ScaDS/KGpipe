@@ -1,6 +1,8 @@
 from uuid import uuid4
 from pathlib import Path
 
+import pytest
+
 from kgpipe.common.discovery import discover_entry_points, get_registered_tasks, get_registered_metrics
 from kgpipe.common.graph.definitions import (
     DataEntity,
@@ -15,7 +17,15 @@ from kgpipe.common.graph.definitions import (
     ToolEntity,
 )
 from kgpipe.common.graph.systemgraph import PipeKG, SYS_KG
-from kgpipe.common.graph.mapper import sync_metric_to_systemgraph, sync_pipeline_to_systemgraph
+from kgpipe.common.graph.mapper import (
+    sync_metric_to_systemgraph,
+    sync_pipeline_to_systemgraph,
+    implementation_to_entity,
+    sync_task_to_systemgraph,
+    task_to_entity,
+)
+from kgpipe.common.config import load_config
+from kgpipe.common.model.default_catalog import BasicTaskCategoryCatalog, TaskCategory
 from kgpipe.common.model.pipeline import KgPipe
 from kgpipe.common.model.task import KgTask
 from kgpipe.common.models import Data, DataFormat
@@ -51,6 +61,57 @@ def test_core_layer_tool_and_implementation():
     assert found_implementation.version == "1.0.0"
     assert task_id in found_implementation.realizesTask
     assert tool_id in found_implementation.usesTool
+
+
+def _implementation(name: str) -> KgTask:
+    return KgTask(
+        name=name,
+        input_spec={"input": DataFormat.PARIS_CSV},
+        output_spec={"output": DataFormat.ER_JSON},
+        function=lambda _inputs, _outputs: None,
+    )
+
+
+def _iri(suffix: str) -> str:
+    return load_config().PIPEKG_PREFIX + suffix
+
+
+@pytest.mark.parametrize("category_first", [True, False])
+def test_category_and_implementation_with_the_same_name_stay_apart(category_first):
+    category = TaskCategory(name=_uid("Probe"))
+    plain = category.name.lower()
+    task = _implementation(plain)
+
+    if category_first:
+        category_id = task_to_entity(category)
+        implementation_id = sync_task_to_systemgraph(task)
+        assert (category_id, implementation_id) == (_iri(plain), _iri(f"implementation/{plain}"))
+    else:
+        implementation_id = sync_task_to_systemgraph(task)
+        category_id = task_to_entity(category)
+        assert (category_id, implementation_id) == (_iri(f"task/{plain}"), _iri(plain))
+
+    assert implementation_to_entity(task) == implementation_id
+    (found_category,) = SYS_KG.find_entities(
+        types=[str(KGPIPE_NS.Task)], properties={str(KGPIPE_NS.name): category.name}
+    )
+    assert found_category.id == category_id
+    assert found_category.types == [str(KGPIPE_NS.Task)]
+    (found,) = PipeKG.find_implementation(plain)
+    assert found.uri == implementation_id
+    assert SYS_KG.find_entities(
+        types=[str(KGPIPE_NS.Task)], properties={str(KGPIPE_NS.name): plain}
+    ) == []
+
+
+def test_catalog_categories_keep_their_identifiers():
+    # The pair that collided: the ``Exchange`` category and a task ``exchange``.
+    # The category id is reserved, whichever of the two comes first.
+    implementation_id = implementation_to_entity(_implementation("exchange"))
+    category_id = task_to_entity(BasicTaskCategoryCatalog.exchange)
+
+    assert category_id == _iri("exchange")
+    assert implementation_id == _iri("implementation/exchange")
 
 
 def test_resolve_data_spec_formats_returns_linked_data_type_format():
