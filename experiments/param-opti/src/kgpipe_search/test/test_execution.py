@@ -12,7 +12,11 @@ from kgpipe_search.configuration import (
     save_pipeline_config_snapshot,
     sample_valid_pipeline_config,
 )
-from kgpipe_search.definitions import RDF_PIPELINE_LAYOUT, RDF_SEARCH_SPACE
+from kgpipe_search.definitions import (
+    RDF_PIPELINE_LAYOUT,
+    RDF_SAMPLED_PIPELINE_CONFIGS_FIXTURE,
+    RDF_SEARCH_SPACE,
+)
 
 KGPIPE_ROOT = Path(__file__).resolve().parents[5]
 FALLBACK_TEST_DATA = KGPIPE_ROOT / "src/kgpipe_tasks/test/test_data/rdf"
@@ -81,8 +85,16 @@ def _run_rdf_pipeline_config(
     return result_path
 
 
+def _saved_config_indices() -> list:
+    """One case per saved config. The fixture is generated, not committed."""
+    if not RDF_SAMPLED_PIPELINE_CONFIGS_FIXTURE.is_file():
+        reason = f"{RDF_SAMPLED_PIPELINE_CONFIGS_FIXTURE.name} has not been generated"
+        return [pytest.param(0, marks=pytest.mark.skip(reason=reason))]
+    return list(range(len(load_rdf_sampled_pipeline_configs())))
+
+
 @pytest.mark.docker
-@pytest.mark.parametrize("config_idx", range(len(load_rdf_sampled_pipeline_configs())))
+@pytest.mark.parametrize("config_idx", _saved_config_indices())
 def test_rdf_pipeline_from_saved_sampled_configs(config_idx, tmp_path: Path):
     """Runs KGpipe using PipelineConfigs materialized from the JSON fixture."""
     configs = load_rdf_sampled_pipeline_configs()
