@@ -22,7 +22,6 @@ Optional extras:
 | `ml` | `transformers`, `sentence-transformers` | combined with `cpu` or `cuda` below |
 | `view` | `streamlit`, `SPARQLWrapper` for the [View app](view.md) | `uv sync --locked --no-dev --extra view` |
 | `analysis` | `matplotlib`, `seaborn`, `networkx`, `scikit-learn`, `pulp` for plots, `kgpipe_parameters` and exact JSON sampling | `uv sync --locked --no-dev --extra analysis` |
-| `redis` | the `redis` client for `EMBED_CACHE=redis://...` | `uv sync --locked --no-dev --extra redis` |
 | `cpu` | CPU PyTorch wheels from the PyTorch CPU index | `uv sync --locked --no-dev --extra ml --extra cpu` |
 | `cuda` | CUDA PyTorch wheels from the PyTorch CUDA index, including `nvidia-*` | `uv sync --locked --no-dev --extra ml --extra cuda` |
 
