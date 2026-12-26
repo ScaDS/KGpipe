@@ -246,15 +246,15 @@ from concurrent.futures import ThreadPoolExecutor
 # if __name__ == "__main__":
 #   generate_rml_mapping_sampled()
 
-ONTOLOGY = None
+_ONTOLOGIES: dict = {}
 def get_ontology() -> Ontology:
-    global ONTOLOGY
-    if ONTOLOGY is None:
-        ontology_path = os.getenv("ONTOLOGY_PATH")
-        if ontology_path is None:
-            raise ValueError("ONTOLOGY is not set")
-        ONTOLOGY = OntologyUtil.load_ontology_from_file(Path(ontology_path))
-    return ONTOLOGY
+    ontology_path = os.getenv("ONTOLOGY_PATH")
+    if ontology_path is None:
+        raise ValueError("ONTOLOGY is not set")
+    # Keyed by path: two pipelines in one process may use different ontologies.
+    if ontology_path not in _ONTOLOGIES:
+        _ONTOLOGIES[ontology_path] = OntologyUtil.load_ontology_from_file(Path(ontology_path))
+    return _ONTOLOGIES[ontology_path]
 
 # --- Models ------------------------------------------------------------------
 

@@ -37,7 +37,7 @@ The same target from this directory is `make baseline`. Each command is `kgpipe 
 
 ## One stage against the dataset
 
-Run the commands from the repository root. `--input`, `--seed`, `--result`, `--output`, and `--ontology` resolve against `experiments/moviekg/pipeline.conf`, so those paths are relative to `experiments/moviekg`. `ONTOLOGY_PATH` is opened as written. Download the dataset with `make download-datasets` from `experiments/moviekg` first. `fusion_first_value` and `type_inference_ontology_simple` read `ONTOLOGY_PATH`.
+Run the commands from the repository root. `--input`, `--seed`, `--result`, `--output`, and `--ontology` resolve against `experiments/moviekg/pipeline.conf`, so those paths are relative to `experiments/moviekg`. `ONTOLOGY_PATH` is opened as written. Download the dataset with `make download-datasets` from `experiments/moviekg` first. `fusion_first_value` and `type_inference_ontology_simple` read `ONTOLOGY_PATH`; `--ontology`, when given, takes precedence over it.
 
 Stage 1 reads the split 0 seed and the split 1 source, which is the same pairing the historical runner uses. JSON and text sources are directories. The seed is N-Triples for every format.
 

@@ -1,11 +1,12 @@
 # Smallest pipeline that runs real tasks: no Docker, services or ML models.
 # Tasks: src/kgpipe_examples/smoke_tasks.py (matching) and the built-in
-# fusion_first_value. Fusion reads the ontology from ONTOLOGY_PATH.
+# fusion_first_value. Fusion needs an ontology: pass --ontology, relative to
+# this directory, or export ONTOLOGY_PATH.
 #
 # From the repository root:
-#   ONTOLOGY_PATH=experiments/examples/data/smoke/ontology.ttl \
-#     uv run kgpipe exec experiments/examples/smoke.yaml \
-#     --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py
+#   uv run kgpipe exec experiments/examples/smoke.yaml \
+#     --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py \
+#     --ontology data/smoke/ontology.ttl
 schema: kgpipe.pipeline/v1
 
 defaults:

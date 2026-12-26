@@ -82,4 +82,12 @@ Binding order is: the parameter default, legacy `config`, pipeline `parameters`,
 
 ## Ontology
 
-`fusion_first_value` and `type_inference_ontology_simple` still read `ONTOLOGY_PATH`. The CLI stores `--ontology` on the pipeline object. It is not yet a `$ontology` port in `build()`.
+Ontology-aware tasks such as `fusion_first_value` and `type_inference_ontology_simple` read the file named by `ONTOLOGY_PATH`. The pipeline sets that variable while each task runs. The first of these wins:
+
+1. `--ontology`, or `ontology=` in Python
+2. `ontology` in the pipeline `defaults`, then in the catalog `defaults`
+3. `ONTOLOGY_PATH` as exported by the caller
+
+The previous value is restored after the task. A relative `--ontology` or catalog path is resolved against the catalog file's directory, like the other pipeline paths. The ontology is not part of the configuration fingerprint, and it is not yet a `$ontology` port in `build()`.
+
+The environment is shared by the whole process, so threads that run pipelines with an ontology execute their tasks one at a time. Use separate processes, such as the local executor, to run them in parallel.

@@ -32,7 +32,7 @@ BABBAGE = URIRef("http://example.org/person/babbage")
 @pytest.fixture(autouse=True)
 def smoke_environment(monkeypatch):
     discover_local_modules(TASKS)
-    # Fusion reads the ontology from the environment, not from the catalog.
+    # The catalog declares no ontology, so these runs use the ONTOLOGY_PATH fallback.
     monkeypatch.setenv("ONTOLOGY_PATH", str(ONTOLOGY))
 
 
@@ -170,3 +170,13 @@ def test_cli_exec_fails_with_exit_code_1_and_a_report(tmp_path: Path, monkeypatc
         (STEPS[0], "success"),
         (STEPS[1], "failed"),
     ]
+
+
+def test_cli_exec_takes_the_ontology_from_the_option(tmp_path: Path, monkeypatch):
+    monkeypatch.delenv("ONTOLOGY_PATH")
+
+    process = _cli(*_exec_args(tmp_path, "--ontology", str(ONTOLOGY)))
+
+    assert process.returncode == 0, process.stderr
+    assert json.loads(process.stdout)["status"] == "success"
+    _assert_fused(_paths(tmp_path)["result"])

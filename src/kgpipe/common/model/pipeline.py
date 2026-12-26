@@ -1,13 +1,15 @@
 import os
+import threading
 import time
 import uuid
 import hashlib
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple, Union, Type
+from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Set, Tuple, Union, Type
 import json
 from uuid import uuid4
 import shutil
@@ -29,6 +31,36 @@ from kgpipe.generation.spec import (
 # from .kg import KG
 from kgpipe.common.annotations import kg_class
 from kgpipe.common.graph.systemgraph import PipeKG
+
+
+_ONTOLOGY_LOCK = threading.RLock()
+
+
+@contextmanager
+def _task_ontology(path: Optional[str]) -> Iterator[None]:
+    """Give a task the pipeline's ontology as ``ONTOLOGY_PATH``.
+
+    Tasks read their ontology from that variable. An ontology set on the
+    pipeline (``--ontology``, ``ontology=`` or the catalog ``ontology`` entry)
+    takes precedence while the task runs, and the previous value is restored
+    afterwards. Without one, the caller's ``ONTOLOGY_PATH`` is left as it is.
+
+    The environment belongs to the whole process, so threads that run
+    pipelines with an ontology take turns, one task at a time.
+    """
+    if not path:
+        yield
+        return
+    with _ONTOLOGY_LOCK:
+        previous = os.environ.get("ONTOLOGY_PATH")
+        os.environ["ONTOLOGY_PATH"] = str(path)
+        try:
+            yield
+        finally:
+            if previous is None:
+                os.environ.pop("ONTOLOGY_PATH", None)
+            else:
+                os.environ["ONTOLOGY_PATH"] = previous
 
 
 def _format_name(fmt: Format) -> str:
@@ -159,6 +191,8 @@ class KgPipe:
     config_catalog: Dict[str, ConfigurationProfile] = field(default_factory=dict)
     input_decls: Dict[str, PipelinePortDecl] = field(default_factory=dict)
     output_decls: Dict[str, PipelinePortDecl] = field(default_factory=dict)
+    # Seen by tasks as ONTOLOGY_PATH. Not part of the fingerprint.
+    ontology_path: Optional[str] = None
 
     def __post_init__(self):
         if not self.tasks:
@@ -588,15 +622,16 @@ class KgPipe:
 
             rerun = stable_files_override or not self.previous_was_skipped
             try:
-                report = task.run(
-                    task_spec.input,
-                    task_spec.output,
-                    stable_files_override=rerun,
-                    configProfile=configProfile,
-                    log_dir=log_dir,
-                    log_name=task_spec.id or task.name,
-                    pipeline_name=self.name,
-                )
+                with _task_ontology(self.ontology_path):
+                    report = task.run(
+                        task_spec.input,
+                        task_spec.output,
+                        stable_files_override=rerun,
+                        configProfile=configProfile,
+                        log_dir=log_dir,
+                        log_name=task_spec.id or task.name,
+                        pipeline_name=self.name,
+                    )
             except TaskInterrupted as interrupted:
                 reports.append(interrupted.report)
                 if on_report is not None:
