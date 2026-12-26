@@ -16,7 +16,7 @@ TARGET_RESOURCE_NAMESPACE: "http://kg.org/resource/"
 TARGET_ONTOLOGY_NAMESPACE: "http://kg.org/ontology/"
 ```
 
-`SYS_KG_URL` is `memory://`, a SQLite path, or a SPARQL endpoint. It is loaded when the framework starts:
+`SYS_KG_URL` is `memory://` (the default, an in-memory graph) or `sparql://host:port/path` for a SPARQL endpoint. `KGPIPE_SYS_KG_URL` in the environment overrides it. Any other scheme prints a warning and uses the in-memory graph. It is loaded when the framework starts:
 
 ```python
 from kgpipe.common.config import load_config
@@ -82,4 +82,12 @@ Binding order is: the parameter default, legacy `config`, pipeline `parameters`,
 
 ## Ontology
 
-`fusion_first_value` and `type_inference_ontology_simple` still read `ONTOLOGY_PATH`. The CLI stores `--ontology` on the pipeline object. It is not yet a `$ontology` port in `build()`.
+Tasks such as `fusion_first_value` and `type_inference_ontology_simple` read the ontology file named by `ONTOLOGY_PATH`. A pipeline can name it instead. The first of these that is set applies:
+
+1. `--ontology` on `validate`, `plan`, `exec`, or `search`, or `ontology=` in Python;
+2. `defaults.ontology` of the pipeline, then of the catalog;
+3. the `ONTOLOGY_PATH` environment variable.
+
+For 1 and 2, KGpipe sets `ONTOLOGY_PATH` while the pipeline runs and restores it afterwards, so a custom task reads it the same way. The variable belongs to the process: threads that each run a pipeline with its own ontology take turns. Use `ProcessExecutor` to run such pipelines in parallel.
+
+The ontology is not part of the plan fingerprint or of the output file names. After changing it, pass `--force` to run tasks whose outputs already exist. It is not a `$ontology` port in `build()`.

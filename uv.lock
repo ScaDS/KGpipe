@@ -503,33 +503,6 @@ wheels = [
 ]
 
 [[package]]
-name = "dotenv"
-version = "0.9.9"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "python-dotenv" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/b7/545d2c10c1fc15e48653c91efde329a790f2eecfbbf2bd16003b5db2bab0/dotenv-0.9.9-py2.py3-none-any.whl", hash = "sha256:29cf74a087b31dafdb5a446b6d7e11cbce8ed2741540e2339c69fbef92c94ce9", size = 1892, upload-time = "2025-02-19T22:15:01.647Z" },
-]
-
-[[package]]
-name = "fastapi"
-version = "0.136.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "annotated-doc" },
-    { name = "pydantic" },
-    { name = "starlette" },
-    { name = "typing-extensions" },
-    { name = "typing-inspection" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/45/c130091c2dfa061bbfe3150f2a5091ef1adf149f2a8d2ae769ecaf6e99a2/fastapi-0.136.1.tar.gz", hash = "sha256:7af665ad7acfa0a3baf8983d393b6b471b9da10ede59c60045f49fbc89a0fa7f", size = 397448, upload-time = "2026-04-23T16:49:44.046Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5a/ff/2e4eca3ade2c22fe1dea7043b8ee9dabe47753349eb1b56a202de8af6349/fastapi-0.136.1-py3-none-any.whl", hash = "sha256:a6e9d7eeada96c93a4d69cb03836b44fa34e2854accb7244a1ece36cd4781c3f", size = 117683, upload-time = "2026-04-23T16:49:42.437Z" },
-]
-
-[[package]]
 name = "filelock"
 version = "3.29.0"
 source = { registry = "https://pypi.org/simple" }
@@ -854,30 +827,29 @@ source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "docker" },
-    { name = "dotenv" },
-    { name = "fastapi" },
     { name = "jsonpath-ng" },
     { name = "kgcore" },
-    { name = "matplotlib" },
-    { name = "networkx" },
+    { name = "numpy" },
     { name = "pandas" },
-    { name = "pulp" },
     { name = "pydantic" },
-    { name = "pytest" },
+    { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "rdflib" },
-    { name = "redis" },
+    { name = "requests" },
     { name = "rich" },
     { name = "scipy" },
-    { name = "seaborn" },
-    { name = "sparqlwrapper" },
-    { name = "streamlit-elements" },
     { name = "tiktoken" },
     { name = "tqdm" },
-    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
+analysis = [
+    { name = "matplotlib" },
+    { name = "networkx" },
+    { name = "pulp" },
+    { name = "scikit-learn" },
+    { name = "seaborn" },
+]
 cpu = [
     { name = "torch", version = "2.12.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-6-kgpipe-cpu') or (extra == 'extra-6-kgpipe-cpu' and extra == 'extra-6-kgpipe-cuda')" },
     { name = "torch", version = "2.12.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-6-kgpipe-cpu') or (extra == 'extra-6-kgpipe-cpu' and extra == 'extra-6-kgpipe-cuda')" },
@@ -893,10 +865,15 @@ cuda = [
 ]
 dev = [
     { name = "black" },
+    { name = "matplotlib" },
+    { name = "networkx" },
+    { name = "pulp" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "ruff" },
+    { name = "scikit-learn" },
+    { name = "seaborn" },
 ]
 docs = [
     { name = "mkdocs-material" },
@@ -906,37 +883,46 @@ ml = [
     { name = "sentence-transformers" },
     { name = "transformers" },
 ]
+redis = [
+    { name = "redis" },
+]
+view = [
+    { name = "sparqlwrapper" },
+    { name = "streamlit" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "black", marker = "extra == 'dev'" },
     { name = "click", specifier = ">=8.0" },
     { name = "docker", specifier = ">=7.0.0" },
-    { name = "dotenv", specifier = ">=0.9.9" },
-    { name = "fastapi", specifier = ">=0.135.1" },
     { name = "jsonpath-ng", specifier = ">=1.7.0" },
     { name = "kgcore", git = "https://github.com/Vehnem/kgcore.git?rev=62aad8b1937fe613f4b28372d142961fbfe78547" },
-    { name = "matplotlib", specifier = ">=3.5.0" },
+    { name = "kgpipe", extras = ["analysis"], marker = "extra == 'dev'" },
+    { name = "matplotlib", marker = "extra == 'analysis'", specifier = ">=3.5.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'" },
-    { name = "networkx", specifier = ">=2.8.0" },
+    { name = "networkx", marker = "extra == 'analysis'", specifier = ">=2.8.0" },
+    { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=1.5.0" },
-    { name = "pulp", specifier = ">=3.3.0" },
+    { name = "pulp", marker = "extra == 'analysis'", specifier = ">=3.3.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pytest", specifier = ">=8.4.2" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pytest-cov", marker = "extra == 'dev'" },
     { name = "pytest-mock", marker = "extra == 'dev'" },
+    { name = "python-dotenv", specifier = ">=1.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rdflib", specifier = ">=6.0.0" },
-    { name = "redis", specifier = ">=7.0.0" },
+    { name = "redis", marker = "extra == 'redis'", specifier = ">=7.0.0" },
+    { name = "requests", specifier = ">=2.31" },
     { name = "rich", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'" },
+    { name = "scikit-learn", marker = "extra == 'analysis'", specifier = ">=1.3" },
     { name = "scipy", specifier = ">=1.16.2" },
-    { name = "seaborn", specifier = ">=0.13.2" },
+    { name = "seaborn", marker = "extra == 'analysis'", specifier = ">=0.13.2" },
     { name = "sentence-transformers", marker = "extra == 'ml'", specifier = ">=4.1.0" },
-    { name = "sparqlwrapper", specifier = ">=2.0.0" },
-    { name = "streamlit-elements", specifier = ">=0.1.0" },
+    { name = "sparqlwrapper", marker = "extra == 'view'", specifier = ">=2.0.0" },
+    { name = "streamlit", marker = "extra == 'view'", specifier = ">=1.40" },
     { name = "tiktoken", specifier = ">=0.11.0" },
     { name = "torch", marker = "extra == 'cpu'", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "kgpipe", extra = "cpu" } },
     { name = "torch", marker = "extra == 'cuda'", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "kgpipe", extra = "cuda" } },
@@ -946,9 +932,8 @@ requires-dist = [
     { name = "torchvision", marker = "extra == 'cuda'", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "kgpipe", extra = "cuda" } },
     { name = "tqdm", specifier = ">=4.67.1" },
     { name = "transformers", marker = "extra == 'ml'", specifier = ">=4.50.0" },
-    { name = "uvicorn", specifier = ">=0.41.0" },
 ]
-provides-extras = ["dev", "docs", "cpu", "cuda", "ml"]
+provides-extras = ["dev", "docs", "view", "analysis", "redis", "cpu", "cuda", "ml"]
 
 [[package]]
 name = "kiwisolver"
@@ -2629,18 +2614,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5d/f8/b2daf7a5f8ae15527daf94406e771bb6075e958a01c3dde9eba79dc3c9a3/streamlit-1.57.0.tar.gz", hash = "sha256:0b028d305c1a1a757071b2c9504966787602842fc8af6e873795ca58d2b4d12f", size = 8678859, upload-time = "2026-04-28T22:13:32.238Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d8/1a/3ca2293d8552bacea3e67e9600d2d1df7df4a325059769ad83d91c279595/streamlit-1.57.0-py3-none-any.whl", hash = "sha256:0d1d41972aeade5637dbb0e7f0eefa5312272f85304923d240a1b1f0475249c8", size = 9194216, upload-time = "2026-04-28T22:13:29.624Z" },
-]
-
-[[package]]
-name = "streamlit-elements"
-version = "0.1.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "streamlit" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/53/6ecfba409b61cdf246d4138bd9c1bef4b79a03fbeeee513ab0c7d43f18cb/streamlit-elements-0.1.0.tar.gz", hash = "sha256:5f9f116f22df3ce4a8636b1dee7c2fd3dc3cb0c66267fd28c3e0314aa1d303a7", size = 6649428, upload-time = "2022-04-25T18:32:53.523Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1f/0d/eecce69faeb4aec152f4036afe8a0f4f67b0af4fe0ff709243591ad2533d/streamlit_elements-0.1.0-py3-none-any.whl", hash = "sha256:593c4b88c399c55879aa76f7f42970f30106f66acaa4baada6338ae5571790df", size = 7833353, upload-time = "2022-04-25T18:32:49.447Z" },
 ]
 
 [[package]]

@@ -53,8 +53,6 @@ jobs:
 
       # The documented example, run as a user would, without the test setup.
       - name: CLI smoke pipeline
-        env:
-          ONTOLOGY_PATH: experiments/examples/data/smoke/ontology.ttl
         run: |
           uv run --no-sync kgpipe --version
           uv run --no-sync kgpipe exec experiments/examples/smoke.yaml \

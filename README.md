@@ -119,6 +119,18 @@ uv pip install ".[ml,cpu]"
 uv pip install ".[ml,cuda]"
 ```
 
+### Other optional extras
+
+| Extra | For |
+| --- | --- |
+| `view` | the KGpipe View app (`src/kgpipe_view`) |
+| `analysis` | plots, parameter analysis (`kgpipe_parameters`) and exact JSON sampling |
+| `redis` | an embedding cache on Redis (`EMBED_CACHE=redis://...`) |
+
+```bash
+uv pip install ".[view,analysis]"
+```
+
 Docker-backed tasks need a local Docker daemon and images that are not part of the Python install. The extra matrix and the image list are in [docs/containers.md](docs/containers.md).
 
 ## Development and testing

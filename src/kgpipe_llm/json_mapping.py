@@ -4,6 +4,7 @@ from kgpipe_llm.common.snippets import generate_ontology_snippet_v3
 from kgcore.api.ontology import Ontology, OntologyUtil
 from pydantic import BaseModel
 from typing import Optional, List, Literal as LiteralType, Callable, Dict
+import functools
 import json
 from pathlib import Path
 import os
@@ -246,15 +247,15 @@ from concurrent.futures import ThreadPoolExecutor
 # if __name__ == "__main__":
 #   generate_rml_mapping_sampled()
 
-ONTOLOGY = None
+@functools.lru_cache(maxsize=4)
+def _load_ontology(path: str) -> Ontology:
+    return OntologyUtil.load_ontology_from_file(Path(path))
+
 def get_ontology() -> Ontology:
-    global ONTOLOGY
-    if ONTOLOGY is None:
-        ontology_path = os.getenv("ONTOLOGY_PATH")
-        if ontology_path is None:
-            raise ValueError("ONTOLOGY is not set")
-        ONTOLOGY = OntologyUtil.load_ontology_from_file(Path(ontology_path))
-    return ONTOLOGY
+    ontology_path = os.getenv("ONTOLOGY_PATH")
+    if ontology_path is None:
+        raise ValueError("ONTOLOGY is not set")
+    return _load_ontology(ontology_path)
 
 # --- Models ------------------------------------------------------------------
 

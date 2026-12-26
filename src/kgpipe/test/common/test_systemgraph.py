@@ -277,16 +277,7 @@ def test_discovered_tasks_sync_to_systemgraph():
     assert len(paris_impl[0].input_spec) >= 1
     assert len(paris_impl[0].output_spec) >= 1
 
-    # Only tasks shipped in packages: other tests add their own to the registry.
-    # (Implementation ids ignore case, so a test task "exchange" would collide
-    # with the "Exchange" task category.)
-    packages = ("kgpipe.", "kgpipe_tasks.", "kgpipe_llm.")
-    registered_names = {
-        task.name
-        for task in get_registered_tasks()
-        if task.function.__module__.startswith(packages)
-        and ".test" not in task.function.__module__
-    }
+    registered_names = {task.name for task in get_registered_tasks()}
     assert "paris_entity_matching" in registered_names
     synced_names = {impl.name for impl in PipeKG.find_implementation()}
     assert registered_names.issubset(synced_names)

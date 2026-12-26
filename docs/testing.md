@@ -8,6 +8,10 @@ Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root:
 uv sync --locked --extra dev
 ```
 
+The `dev` extra includes `analysis`. Code under `src/` that runs on a default
+install must not need an extra; `src/kgpipe/test/test_dependencies.py` checks
+that, and that every import is declared.
+
 ## Core regression suite
 
 ```bash
@@ -110,8 +114,7 @@ execute them or check benchmark results.
 a label matcher followed by `fusion_first_value`.
 
 ```bash
-ONTOLOGY_PATH=experiments/examples/data/smoke/ontology.ttl \
-  uv run kgpipe exec experiments/examples/smoke.yaml \
+uv run kgpipe exec experiments/examples/smoke.yaml \
   --module-path experiments/examples/src/kgpipe_examples/smoke_tasks.py
 ```
 
@@ -140,8 +143,5 @@ the Python API and the CLI, including failing runs.
   a module that moved to KGI-Bench and does not run.
 - `experiments/param-opti/.../test_execution_docker.py` is skipped because
   `kgpipe_search/mounts.py` was never committed.
-- Importing KGpipe with the `memory://` system graph prints
-  `Error creating system graph: Unsupported schema: memory` to stderr before
-  falling back to the in-memory backend. It is harmless.
 - `range` and `domain` metrics report violations only for classes declared
   disjoint; the tests reflect that behaviour.
