@@ -8,6 +8,10 @@ Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root:
 uv sync --locked --extra dev
 ```
 
+The `dev` extra includes `analysis`. Code under `src/` that runs on a default
+install must not need an extra; `src/kgpipe/test/test_dependencies.py` checks
+that, and that every import is declared.
+
 ## Core regression suite
 
 ```bash

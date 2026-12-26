@@ -24,8 +24,6 @@ from .clustering import (
     ClusteringResult,
 )
 
-from .visualization import ParameterVisualizer
-
 __all__ = [
     # Extraction
     "ParameterMiner",
@@ -44,3 +42,11 @@ __all__ = [
     "ParameterVisualizer",
 ]
 
+
+def __getattr__(name: str):
+    # Plotting needs the ``analysis`` extra, so it is imported on first use.
+    if name == "ParameterVisualizer":
+        from .visualization import ParameterVisualizer
+
+        return ParameterVisualizer
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

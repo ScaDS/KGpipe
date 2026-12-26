@@ -51,7 +51,7 @@ bash scripts/text_experiments.sh 0
 # Multi-seed sweep (seeds: 0 42 1337 1–7)
 bash full.sh
 
-# Per-seed + aggregated plots
+# Per-seed + aggregated plots (needs `uv sync --extra analysis`)
 bash scripts/call_plot.sh 0
 ```
 
