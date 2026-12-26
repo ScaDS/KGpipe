@@ -37,23 +37,28 @@ if TYPE_CHECKING:
     from kgpipe.common.models import KgTask, KgTaskReport
 
 config = load_config()
-scheme, rest = config.SYS_KG_URL.split("://")
+scheme, _, rest = config.SYS_KG_URL.partition("://")
 
+# ``memory://``, the default, is the in-memory RDFLib graph.
 backend = RDFLibBackend()
 model = RDFBaseModel()
 
-try:
-    if scheme == "sparql":
+if scheme == "sparql":
+    try:
         backend = RDFSparqlBackend(
             endpoint=f"http://{rest}", 
             update_endpoint=f"http://{rest}",
             default_graph="http://github.com/ScaDS/kgpipe/", 
             auth=SparqlAuth(username=config.SYS_KG_USR, password=config.SYS_KG_PSW))
-    else:
-        raise ValueError(f"Unsupported schema: {scheme}")
-except Exception as e:
-    print(f"Error creating system graph: {e}", file=sys.stderr)
-    print("Using RDFLib memory backend for system graph", file=sys.stderr)
+    except Exception as e:
+        print(f"Error creating system graph: {e}", file=sys.stderr)
+        print("Using RDFLib memory backend for system graph", file=sys.stderr)
+elif scheme != "memory":
+    print(
+        f"Unsupported system graph scheme '{scheme}' in SYS_KG_URL "
+        "(use memory:// or sparql://). Using the in-memory RDFLib graph.",
+        file=sys.stderr,
+    )
 
 SYS_KG: KnowledgeGraph = KnowledgeGraph(model=model, backend=backend)
 
